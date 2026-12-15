@@ -4,6 +4,7 @@ This package has zero UI dependencies and provides validated numerical
 primitives and transform algorithms.
 """
 
+from fft_project.core.complex_number import ComplexNumber
 from fft_project.core.constants import (
     EPSILON,
     approx_equal,
@@ -12,6 +13,7 @@ from fft_project.core.constants import (
 )
 
 __all__ = [
+    "ComplexNumber",
     "EPSILON",
     "approx_equal",
     "is_finite_number",

@@ -119,3 +119,82 @@ class TestComplexNumberArithmetic:
             _ = z * other  # type: ignore[operator]
         with pytest.raises(TypeError):
             _ = z / other  # type: ignore[operator]
+
+
+class TestComplexNumberPolarAndMetrics:
+    """Tests for conjugate, magnitude, phase, polar construction, and approx_equal."""
+
+    def test_conjugate(self) -> None:
+        z = ComplexNumber(3.0, -4.5)
+        conj = z.conjugate()
+        assert conj == ComplexNumber(3.0, 4.5)
+        assert conj.conjugate() == z
+        # z * conj(z) = |z|^2 + 0i
+        product = z * conj
+        assert approx_equal(product.real, z.magnitude() ** 2)
+        assert approx_equal(product.imag, 0.0)
+
+    def test_magnitude_and_phase(self) -> None:
+        z = ComplexNumber(3.0, 4.0)
+        assert approx_equal(z.magnitude(), 5.0)
+        assert approx_equal(z.phase(), math.atan2(4.0, 3.0))
+
+        assert approx_equal(ComplexNumber(0.0, 0.0).magnitude(), 0.0)
+        assert approx_equal(ComplexNumber(0.0, 0.0).phase(), 0.0)
+        assert approx_equal(ComplexNumber(-1.0, 0.0).phase(), math.pi)
+        assert approx_equal(ComplexNumber(0.0, -2.0).phase(), -math.pi / 2.0)
+
+    def test_from_polar_euler_identity_and_round_trip(self) -> None:
+        # Euler's identity: e^(i * pi) = -1 + 0i
+        euler = ComplexNumber.from_polar(1.0, math.pi)
+        assert euler.approx_equal(ComplexNumber(-1.0, 0.0))
+
+        # Zero radius always yields 0 + 0i
+        origin = ComplexNumber.from_polar(0.0, 1.2345)
+        assert origin.approx_equal(ComplexNumber(0.0, 0.0))
+
+        # Round-trip across all four quadrants
+        for sample in (
+            ComplexNumber(3.0, 4.0),
+            ComplexNumber(-2.5, 1.5),
+            ComplexNumber(-1.0, -6.0),
+            ComplexNumber(4.2, -0.8),
+        ):
+            rebuilt = ComplexNumber.from_polar(sample.magnitude(), sample.phase())
+            assert rebuilt.approx_equal(sample)
+
+    @pytest.mark.parametrize(
+        "bad_radius",
+        [-0.001, -5, math.nan, math.inf, -math.inf, True, None, "1.0", 10**400],
+    )
+    def test_from_polar_rejects_invalid_radius(self, bad_radius: object) -> None:
+        with pytest.raises(ValueError, match="Polar radius"):
+            ComplexNumber.from_polar(bad_radius, 0.0)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize(
+        "bad_angle",
+        [math.nan, math.inf, -math.inf, False, None, "0.5", 10**400],
+    )
+    def test_from_polar_rejects_invalid_angle(self, bad_angle: object) -> None:
+        with pytest.raises(ValueError, match="Polar angle"):
+            ComplexNumber.from_polar(1.0, bad_angle)  # type: ignore[arg-type]
+
+    def test_approx_equal_comparisons(self) -> None:
+        a = ComplexNumber(1.0, -2.0)
+        assert a.approx_equal(ComplexNumber(1.0 + 5e-10, -2.0 - 5e-10)) is True
+        assert a.approx_equal(ComplexNumber(1.0 + 1e-6, -2.0)) is False
+        assert a.approx_equal(ComplexNumber(1.0, -2.0 + 1e-6)) is False
+        assert a.approx_equal(ComplexNumber(1.05, -2.05), tolerance=0.1) is True
+        assert a.approx_equal(ComplexNumber(1.05, -2.05), tolerance=0.01) is False
+
+    @pytest.mark.parametrize("other", [1.0, 1 + 0j, "1+0j", None])
+    def test_approx_equal_rejects_non_complex_number(self, other: object) -> None:
+        z = ComplexNumber(1.0, 0.0)
+        with pytest.raises(TypeError, match="Expected a ComplexNumber"):
+            z.approx_equal(other)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("bad_tol", [-1e-9, -1.0, math.nan, math.inf, True])
+    def test_approx_equal_rejects_invalid_tolerance(self, bad_tol: object) -> None:
+        z = ComplexNumber(1.0, 0.0)
+        with pytest.raises(ValueError, match="Tolerance"):
+            z.approx_equal(z, tolerance=bad_tol)  # type: ignore[arg-type]

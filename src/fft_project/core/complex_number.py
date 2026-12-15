@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
-from fft_project.core.constants import is_finite_number
+from fft_project.core.constants import (
+    EPSILON,
+    approx_equal as _approx_equal,
+    is_finite_number,
+)
 
 
 @dataclass(frozen=True)
@@ -120,3 +125,75 @@ class ComplexNumber:
             real = (self.real * ratio + self.imag) / denom
             imag = (self.imag * ratio - self.real) / denom
         return ComplexNumber(real, imag)
+
+    def conjugate(self) -> ComplexNumber:
+        """Return the complex conjugate ``real - imag * i``."""
+        return ComplexNumber(self.real, -self.imag)
+
+    def magnitude(self) -> float:
+        """Return the Euclidean modulus ``sqrt(real^2 + imag^2)``."""
+        return math.hypot(self.real, self.imag)
+
+    def phase(self) -> float:
+        """Return the principal argument ``atan2(imag, real)`` in ``(-pi, pi]``."""
+        return math.atan2(self.imag, self.real)
+
+    @classmethod
+    def from_polar(cls, radius: float, angle_rad: float) -> ComplexNumber:
+        """Construct a complex number from polar coordinates ``radius * e^(i * angle_rad)``.
+
+        Args:
+            radius: Non-negative finite magnitude ``r >= 0``.
+            angle_rad: Finite phase angle in radians.
+
+        Returns:
+            New :class:`ComplexNumber` equal to
+            ``radius * cos(angle_rad) + i * radius * sin(angle_rad)``.
+
+        Raises:
+            ValueError: If ``radius`` is not a non-negative finite real number
+                or if ``angle_rad`` is not a finite real number.
+        """
+        if not is_finite_number(radius) or radius < 0.0:
+            raise ValueError(
+                f"Polar radius must be a non-negative finite real number, got {radius!r}."
+            )
+        if not is_finite_number(angle_rad):
+            raise ValueError(
+                f"Polar angle must be a finite real number, got {angle_rad!r}."
+            )
+        r = float(radius)
+        theta = float(angle_rad)
+        return cls(r * math.cos(theta), r * math.sin(theta))
+
+    def approx_equal(
+        self,
+        other: ComplexNumber,
+        tolerance: float = EPSILON,
+    ) -> bool:
+        """Compare this complex number to ``other`` within an absolute tolerance.
+
+        Both real and imaginary components must independently satisfy
+        ``abs(a - b) <= tolerance``.
+
+        Args:
+            other: Another :class:`ComplexNumber` to compare against.
+            tolerance: Non-negative finite tolerance. Defaults to
+                :data:`fft_project.core.constants.EPSILON`.
+
+        Returns:
+            ``True`` if both components agree within ``tolerance``, otherwise
+            ``False``.
+
+        Raises:
+            TypeError: If ``other`` is not a :class:`ComplexNumber`.
+            ValueError: If ``tolerance`` is not a non-negative finite real
+                number.
+        """
+        if not isinstance(other, ComplexNumber):
+            raise TypeError(
+                f"Expected a ComplexNumber for 'other', got {type(other).__name__}."
+            )
+        return _approx_equal(
+            self.real, other.real, tolerance=tolerance
+        ) and _approx_equal(self.imag, other.imag, tolerance=tolerance)

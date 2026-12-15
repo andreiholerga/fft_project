@@ -60,6 +60,24 @@ def approx_equal(a: float, b: float, tolerance: float = EPSILON) -> bool:
     return abs(float(a) - float(b)) <= float(tolerance)
 
 
+def _require_int(value: object, name: str) -> int:
+    """Validate that ``value`` is a true ``int`` (excluding ``bool``).
+
+    Args:
+        value: Arbitrary object to check.
+        name: Parameter name used in error messages.
+
+    Returns:
+        Validated integer value.
+
+    Raises:
+        TypeError: If ``value`` is a ``bool`` or not an ``int``.
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"Expected an integer for '{name}', got {type(value).__name__}.")
+    return value
+
+
 def is_power_of_two(n: int) -> bool:
     """Determine whether an integer is a strictly positive power of two.
 
@@ -73,6 +91,24 @@ def is_power_of_two(n: int) -> bool:
     Raises:
         TypeError: If ``n`` is not an ``int`` (booleans are rejected).
     """
-    if isinstance(n, bool) or not isinstance(n, int):
-        raise TypeError(f"Expected an integer for 'n', got {type(n).__name__}.")
+    _require_int(n, "n")
     return n > 0 and (n & (n - 1)) == 0
+
+
+def next_power_of_two(n: int) -> int:
+    """Return the smallest power of two greater than or equal to ``n``.
+
+    Args:
+        n: Strictly positive integer length ``n >= 1``.
+
+    Returns:
+        Smallest integer ``2**k >= n`` for some ``k >= 0``.
+
+    Raises:
+        TypeError: If ``n`` is not an ``int`` (booleans are rejected).
+        ValueError: If ``n <= 0``.
+    """
+    _require_int(n, "n")
+    if n <= 0:
+        raise ValueError(f"Expected a positive integer for 'n', got {n!r}.")
+    return 1 << (n - 1).bit_length()

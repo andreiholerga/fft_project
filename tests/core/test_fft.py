@@ -6,7 +6,16 @@ import math
 
 import pytest
 
-from fft_project.core import ComplexNumber, approx_equal, dft, fft, idft, ifft
+from fft_project.core import (
+    ComplexNumber,
+    approx_equal,
+    dft,
+    fft,
+    idft,
+    ifft,
+    zero_pad,
+    zero_pad_to_power_of_two,
+)
 
 
 def _make_deterministic_complex_signal(length: int) -> list[ComplexNumber]:
@@ -129,3 +138,74 @@ class TestFftValidation:
     ) -> None:
         with pytest.raises(ValueError, match="Sample at index 1 must be a finite"):
             func([1.0, bad_real])  # type: ignore[operator]
+
+
+class TestZeroPaddingHelpers:
+    """Tests for :func:`zero_pad` and :func:`zero_pad_to_power_of_two`."""
+
+    def test_zero_pad_exact_and_extended_lengths(self) -> None:
+        samples = [1, 2.5, ComplexNumber(3.0, -1.0)]
+        same_len = zero_pad(samples, 3)
+        assert same_len == [
+            ComplexNumber(1.0, 0.0),
+            ComplexNumber(2.5, 0.0),
+            ComplexNumber(3.0, -1.0),
+        ]
+
+        padded = zero_pad(samples, 6)
+        assert len(padded) == 6
+        assert padded[:3] == same_len
+        assert padded[3:] == [ComplexNumber(0.0, 0.0)] * 3
+
+    def test_zero_pad_to_power_of_two_defaults_and_min_length(self) -> None:
+        padded_3 = zero_pad_to_power_of_two([1.0, 2.0, 3.0])
+        assert len(padded_3) == 4
+        assert padded_3[3] == ComplexNumber(0.0, 0.0)
+
+        already_pow2 = zero_pad_to_power_of_two([1, 2, 3, 4])
+        assert len(already_pow2) == 4
+
+        extended = zero_pad_to_power_of_two([1, 2, 3], min_length=5)
+        assert len(extended) == 8
+        assert extended[3:] == [ComplexNumber(0.0, 0.0)] * 5
+
+        # Integrates cleanly with fft() and ifft()
+        recovered = ifft(fft(padded_3))
+        for index, val in enumerate([1.0, 2.0, 3.0, 0.0]):
+            assert recovered[index].approx_equal(ComplexNumber(val, 0.0))
+
+    @pytest.mark.parametrize("bad_len", [True, False, 4.0, "4", None])
+    def test_zero_pad_rejects_non_integer_target_length(self, bad_len: object) -> None:
+        with pytest.raises(TypeError, match="Expected an integer for 'target_length'"):
+            zero_pad([1.0, 2.0], bad_len)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("bad_len", [-1, 0, 1, 2])
+    def test_zero_pad_rejects_target_length_below_signal_length(
+        self, bad_len: int
+    ) -> None:
+        with pytest.raises(ValueError, match="must be at least the signal length"):
+            zero_pad([1.0, 2.0, 3.0], bad_len)
+
+    @pytest.mark.parametrize("bad_min", [True, False, 4.0, "8", None])
+    def test_zero_pad_to_power_of_two_rejects_non_integer_min_length(
+        self, bad_min: object
+    ) -> None:
+        with pytest.raises(TypeError, match="Expected an integer for 'min_length'"):
+            zero_pad_to_power_of_two([1.0, 2.0], min_length=bad_min)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("bad_min", [0, -1, -8])
+    def test_zero_pad_to_power_of_two_rejects_non_positive_min_length(
+        self, bad_min: int
+    ) -> None:
+        with pytest.raises(ValueError, match="Expected a positive integer for 'min_length'"):
+            zero_pad_to_power_of_two([1.0, 2.0], min_length=bad_min)
+
+    def test_zero_pad_helpers_reject_invalid_signals(self) -> None:
+        with pytest.raises(ValueError, match="at least one sample"):
+            zero_pad([], 4)
+        with pytest.raises(ValueError, match="at least one sample"):
+            zero_pad_to_power_of_two([])
+        with pytest.raises(ValueError, match="Sample at index 0 must be a finite"):
+            zero_pad([math.nan], 2)
+        with pytest.raises(TypeError, match="Sample at index 0"):
+            zero_pad_to_power_of_two([True])  # type: ignore[list-item]

@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import math
 
 from fft_project.core.complex_number import ComplexNumber
-from fft_project.core.constants import is_power_of_two
+from fft_project.core.constants import _require_int, is_power_of_two, next_power_of_two
 from fft_project.core.dft import SignalSample, _normalize_signal
 
 
@@ -139,3 +139,71 @@ def ifft(spectrum: Sequence[SignalSample]) -> list[ComplexNumber]:
     """
     bins = _prepare_radix2_signal(spectrum, "ifft")
     return _cooley_tukey(bins, inverse=True)
+
+
+def zero_pad(
+    samples: Sequence[SignalSample],
+    target_length: int,
+) -> list[ComplexNumber]:
+    """Pad a signal with trailing ``0 + 0i`` samples up to ``target_length``.
+
+    Args:
+        samples: Non-empty sequence of real numbers or :class:`ComplexNumber`
+            samples.
+        target_length: Desired output length, which must be an integer
+            satisfying ``target_length >= len(samples)``.
+
+    Returns:
+        New ``list[ComplexNumber]`` of length ``target_length`` containing the
+        validated input samples followed by ``target_length - len(samples)``
+        zeros.
+
+    Raises:
+        TypeError: If ``samples`` has an invalid type or element, or if
+            ``target_length`` is not an ``int`` (booleans are rejected).
+        ValueError: If ``samples`` is empty, contains non-finite numbers, or if
+            ``target_length < len(samples)``.
+    """
+    signal = _normalize_signal(samples)
+    _require_int(target_length, "target_length")
+    if target_length < len(signal):
+        raise ValueError(
+            f"target_length ({target_length}) must be at least the signal length "
+            f"({len(signal)})."
+        )
+    padding_count = target_length - len(signal)
+    return signal + [ComplexNumber(0.0, 0.0)] * padding_count
+
+
+def zero_pad_to_power_of_two(
+    samples: Sequence[SignalSample],
+    min_length: int = 1,
+) -> list[ComplexNumber]:
+    """Pad a signal with trailing zeros to the next power-of-two length.
+
+    The output length is ``next_power_of_two(max(len(samples), min_length))``.
+
+    Args:
+        samples: Non-empty sequence of real numbers or :class:`ComplexNumber`
+            samples.
+        min_length: Minimum required output length before rounding up to a
+            power of two. Must be a positive integer. Defaults to ``1``.
+
+    Returns:
+        New ``list[ComplexNumber]`` whose length is a power of two at least as
+        large as both ``len(samples)`` and ``min_length``.
+
+    Raises:
+        TypeError: If ``samples`` has an invalid type or element, or if
+            ``min_length`` is not an ``int`` (booleans are rejected).
+        ValueError: If ``samples`` is empty, contains non-finite numbers, or if
+            ``min_length <= 0``.
+    """
+    signal = _normalize_signal(samples)
+    _require_int(min_length, "min_length")
+    if min_length <= 0:
+        raise ValueError(
+            f"Expected a positive integer for 'min_length', got {min_length!r}."
+        )
+    target_length = next_power_of_two(max(len(signal), min_length))
+    return zero_pad(signal, target_length)

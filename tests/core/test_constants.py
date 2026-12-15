@@ -11,6 +11,7 @@ from fft_project.core.constants import (
     approx_equal,
     is_finite_number,
     is_power_of_two,
+    next_power_of_two,
 )
 
 
@@ -88,3 +89,37 @@ class TestIsPowerOfTwo:
     def test_raises_type_error_for_non_integers(self, bad_n: object) -> None:
         with pytest.raises(TypeError, match="Expected an integer"):
             is_power_of_two(bad_n)  # type: ignore[arg-type]
+
+
+class TestNextPowerOfTwo:
+    """Tests for :func:`next_power_of_two`."""
+
+    @pytest.mark.parametrize(
+        ("n", "expected"),
+        [
+            (1, 1),
+            (2, 2),
+            (3, 4),
+            (4, 4),
+            (5, 8),
+            (7, 8),
+            (8, 8),
+            (9, 16),
+            (17, 32),
+            (1023, 1024),
+            (1024, 1024),
+            (1025, 2048),
+        ],
+    )
+    def test_returns_smallest_power_of_two_ge_n(self, n: int, expected: int) -> None:
+        assert next_power_of_two(n) == expected
+
+    @pytest.mark.parametrize("bad_n", [0, -1, -16])
+    def test_raises_value_error_for_non_positive_integers(self, bad_n: int) -> None:
+        with pytest.raises(ValueError, match="Expected a positive integer"):
+            next_power_of_two(bad_n)
+
+    @pytest.mark.parametrize("bad_n", [True, False, 4.0, "8", None, 2 + 0j])
+    def test_raises_type_error_for_non_integers(self, bad_n: object) -> None:
+        with pytest.raises(TypeError, match="Expected an integer"):
+            next_power_of_two(bad_n)  # type: ignore[arg-type]

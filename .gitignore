@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+
+# Python caches and bytecode
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Coverage database (HTML reports in docs/coverage/ stay tracked)
+.coverage
+
+# Packaging and build artifacts
+*.egg-info/
+dist/
+build/
+
+# OS metadata
+.DS_Store
+
+# VS Code
+.vscode

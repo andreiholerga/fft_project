@@ -1,0 +1,19 @@
+"""Layer 1: Pure from-scratch mathematical and FFT core framework.
+
+This package has zero UI dependencies and provides validated numerical
+primitives and transform algorithms.
+"""
+
+from fft_project.core.constants import (
+    EPSILON,
+    approx_equal,
+    is_finite_number,
+    is_power_of_two,
+)
+
+__all__ = [
+    "EPSILON",
+    "approx_equal",
+    "is_finite_number",
+    "is_power_of_two",
+]

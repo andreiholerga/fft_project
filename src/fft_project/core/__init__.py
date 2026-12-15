@@ -19,17 +19,27 @@ from fft_project.core.fft import (
     zero_pad,
     zero_pad_to_power_of_two,
 )
+from fft_project.core.polynomial import (
+    PolynomialBenchmarkResult,
+    benchmark_polynomial_multiplication,
+    multiply_polynomials_fft,
+    multiply_polynomials_naive,
+)
 
 __all__ = [
     "ComplexNumber",
     "EPSILON",
+    "PolynomialBenchmarkResult",
     "approx_equal",
+    "benchmark_polynomial_multiplication",
     "dft",
     "fft",
     "idft",
     "ifft",
     "is_finite_number",
     "is_power_of_two",
+    "multiply_polynomials_fft",
+    "multiply_polynomials_naive",
     "next_power_of_two",
     "zero_pad",
     "zero_pad_to_power_of_two",

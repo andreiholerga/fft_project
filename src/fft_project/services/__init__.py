@@ -5,6 +5,7 @@ with Layer 3 presentation modules.
 """
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
+from fft_project.services.audio_denoiser import AudioDenoiseResult, denoise_audio
 from fft_project.services.epicycle_service import (
     EpicycleFrame,
     EpicycleTerm,
@@ -33,6 +34,7 @@ from fft_project.services.validation import (
 
 __all__ = [
     "AppMetadata",
+    "AudioDenoiseResult",
     "ContourInputPoint",
     "EpicycleFrame",
     "EpicycleTerm",
@@ -40,6 +42,7 @@ __all__ = [
     "ValidationError",
     "compute_epicycles",
     "default_heat_profile",
+    "denoise_audio",
     "evaluate_epicycle_frame",
     "extract_epicycles_from_image",
     "get_app_metadata",

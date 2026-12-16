@@ -6,6 +6,17 @@ with Layer 3 presentation modules.
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
 from fft_project.services.audio_denoiser import AudioDenoiseResult, denoise_audio
+from fft_project.services.audio_io import (
+    add_white_noise,
+    compute_snr_db,
+    generate_cocktail_party_demo,
+    generate_noisy_demo_audio,
+    generate_tone_signal,
+    read_wav,
+    read_wav_channels,
+    write_stereo_wav,
+    write_wav,
+)
 from fft_project.services.epicycle_service import (
     EpicycleFrame,
     EpicycleTerm,
@@ -40,12 +51,19 @@ __all__ = [
     "EpicycleTerm",
     "HeatEquationState",
     "ValidationError",
+    "add_white_noise",
     "compute_epicycles",
+    "compute_snr_db",
     "default_heat_profile",
     "denoise_audio",
     "evaluate_epicycle_frame",
     "extract_epicycles_from_image",
+    "generate_cocktail_party_demo",
+    "generate_noisy_demo_audio",
+    "generate_tone_signal",
     "get_app_metadata",
+    "read_wav",
+    "read_wav_channels",
     "sample_contour_preset",
     "solve_heat_equation_1d",
     "trace_epicycle_path",
@@ -58,4 +76,6 @@ __all__ = [
     "validate_int_range",
     "validate_keep_percentage",
     "validate_noise_threshold",
+    "write_stereo_wav",
+    "write_wav",
 ]

@@ -12,6 +12,7 @@ from fft_project.core.constants import (
     is_power_of_two,
     next_power_of_two,
 )
+from fft_project.core.contour import extract_contour, resample_contour
 from fft_project.core.dft import dft, idft
 from fft_project.core.fft import (
     fft,
@@ -40,6 +41,7 @@ __all__ = [
     "approx_equal",
     "benchmark_polynomial_multiplication",
     "dft",
+    "extract_contour",
     "fft",
     "fft2d",
     "hann_window",
@@ -52,6 +54,7 @@ __all__ = [
     "multiply_polynomials_fft",
     "multiply_polynomials_naive",
     "next_power_of_two",
+    "resample_contour",
     "stft",
     "zero_pad",
     "zero_pad_2d",

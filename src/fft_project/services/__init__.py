@@ -5,6 +5,18 @@ with Layer 3 presentation modules.
 """
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
+from fft_project.services.epicycle_service import (
+    EpicycleFrame,
+    EpicycleTerm,
+    HeatEquationState,
+    compute_epicycles,
+    default_heat_profile,
+    evaluate_epicycle_frame,
+    extract_epicycles_from_image,
+    sample_contour_preset,
+    solve_heat_equation_1d,
+    trace_epicycle_path,
+)
 from fft_project.services.validation import (
     ContourInputPoint,
     ValidationError,
@@ -22,8 +34,18 @@ from fft_project.services.validation import (
 __all__ = [
     "AppMetadata",
     "ContourInputPoint",
+    "EpicycleFrame",
+    "EpicycleTerm",
+    "HeatEquationState",
     "ValidationError",
+    "compute_epicycles",
+    "default_heat_profile",
+    "evaluate_epicycle_frame",
+    "extract_epicycles_from_image",
     "get_app_metadata",
+    "sample_contour_preset",
+    "solve_heat_equation_1d",
+    "trace_epicycle_path",
     "validate_audio_signal",
     "validate_contour_points",
     "validate_convolution_kernel",

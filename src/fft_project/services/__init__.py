@@ -17,6 +17,12 @@ from fft_project.services.audio_io import (
     write_stereo_wav,
     write_wav,
 )
+from fft_project.services.cocktail_party import (
+    SourceSeparationResult,
+    compute_correlation,
+    separate_mono_sources,
+    separate_stereo_sources,
+)
 from fft_project.services.epicycle_service import (
     EpicycleFrame,
     EpicycleTerm,
@@ -50,8 +56,10 @@ __all__ = [
     "EpicycleFrame",
     "EpicycleTerm",
     "HeatEquationState",
+    "SourceSeparationResult",
     "ValidationError",
     "add_white_noise",
+    "compute_correlation",
     "compute_epicycles",
     "compute_snr_db",
     "default_heat_profile",
@@ -65,6 +73,8 @@ __all__ = [
     "read_wav",
     "read_wav_channels",
     "sample_contour_preset",
+    "separate_mono_sources",
+    "separate_stereo_sources",
     "solve_heat_equation_1d",
     "trace_epicycle_path",
     "validate_audio_signal",

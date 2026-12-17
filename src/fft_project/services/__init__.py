@@ -35,6 +35,12 @@ from fft_project.services.epicycle_service import (
     solve_heat_equation_1d,
     trace_epicycle_path,
 )
+from fft_project.services.image_compressor import (
+    ImageCompressionResult,
+    compress_image_fft,
+    fftshift_2d,
+    generate_test_image,
+)
 from fft_project.services.validation import (
     ContourInputPoint,
     ValidationError,
@@ -56,9 +62,11 @@ __all__ = [
     "EpicycleFrame",
     "EpicycleTerm",
     "HeatEquationState",
+    "ImageCompressionResult",
     "SourceSeparationResult",
     "ValidationError",
     "add_white_noise",
+    "compress_image_fft",
     "compute_correlation",
     "compute_epicycles",
     "compute_snr_db",
@@ -66,8 +74,10 @@ __all__ = [
     "denoise_audio",
     "evaluate_epicycle_frame",
     "extract_epicycles_from_image",
+    "fftshift_2d",
     "generate_cocktail_party_demo",
     "generate_noisy_demo_audio",
+    "generate_test_image",
     "generate_tone_signal",
     "get_app_metadata",
     "read_wav",

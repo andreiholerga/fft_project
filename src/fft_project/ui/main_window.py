@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
+from fft_project.ui.tabs.epicycle_tab import EpicycleTab
 
 _STUDIO_STYLESHEET = """
 QMainWindow {
@@ -196,15 +197,21 @@ class MainWindow(QMainWindow):
 
     def _init_default_tabs(self) -> None:
         """Populate the 6 studio tab slots."""
-        default_tabs = [
-            ("1. Epicycles & Heat", "Fourier Series rotating vectors and 1D Heat Equation visualization."),
+        self.epicycle_tab = EpicycleTab(
+            on_error=self.report_validation_error,
+            on_status=self.report_status,
+            parent=self,
+        )
+        self.tab_widget.addTab(self.epicycle_tab, "1. Epicycles & Heat")
+
+        placeholder_tabs = [
             ("2. Poly Benchmark", "Naive O(N^2) vs. Cooley-Tukey FFT O(N log N) polynomial benchmark."),
             ("3. Audio Denoiser", "STFT spectral subtraction and Wiener noise-floor gating."),
             ("4. Cocktail Party", "DUET stereo & NMF mono FFT/STFT source separation."),
             ("5. Image Compression", "2D FFT top-k% spectral thresholding and PSNR/MSE analysis."),
             ("6. 2D Convolution", "Spatial vs. 2D FFT convolution timing & complexity lab."),
         ]
-        for label, desc in default_tabs:
+        for label, desc in placeholder_tabs:
             self.tab_widget.addTab(_build_placeholder_tab(label, desc), label)
 
     def set_tab_widget(self, index: int, widget: QWidget, label: str | None = None) -> None:

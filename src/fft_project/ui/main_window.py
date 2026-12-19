@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
 from fft_project.ui.tabs.epicycle_tab import EpicycleTab
+from fft_project.ui.tabs.polynomial_tab import PolynomialTab
 
 _STUDIO_STYLESHEET = """
 QMainWindow {
@@ -204,8 +205,14 @@ class MainWindow(QMainWindow):
         )
         self.tab_widget.addTab(self.epicycle_tab, "1. Epicycles & Heat")
 
+        self.polynomial_tab = PolynomialTab(
+            on_error=self.report_validation_error,
+            on_status=self.report_status,
+            parent=self,
+        )
+        self.tab_widget.addTab(self.polynomial_tab, "2. Poly Benchmark")
+
         placeholder_tabs = [
-            ("2. Poly Benchmark", "Naive O(N^2) vs. Cooley-Tukey FFT O(N log N) polynomial benchmark."),
             ("3. Audio Denoiser", "STFT spectral subtraction and Wiener noise-floor gating."),
             ("4. Cocktail Party", "DUET stereo & NMF mono FFT/STFT source separation."),
             ("5. Image Compression", "2D FFT top-k% spectral thresholding and PSNR/MSE analysis."),

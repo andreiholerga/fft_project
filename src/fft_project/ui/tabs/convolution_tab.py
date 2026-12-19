@@ -118,7 +118,6 @@ class ConvolutionTab(QWidget):
         sidebar, side_layout = create_sidebar(self, width=300)
 
         side_layout.addWidget(create_section_label("Image Source", sidebar))
-        side_layout.addWidget(QLabel("Built-in Test Pattern", sidebar))
         self.image_combo = QComboBox(sidebar)
         self.image_combo.addItems(["Rings", "Checkerboard", "Gradient"])
         self.image_combo.currentTextChanged.connect(self.load_image_preset)
@@ -132,7 +131,6 @@ class ConvolutionTab(QWidget):
         side_layout.addWidget(create_divider(sidebar))
         side_layout.addWidget(create_section_label("Convolution Kernel", sidebar))
 
-        side_layout.addWidget(QLabel("Kernel Preset", sidebar))
         self.kernel_combo = QComboBox(sidebar)
         self.kernel_combo.addItems(list_kernel_presets())
         self.kernel_combo.setCurrentText("sobel")
@@ -144,11 +142,6 @@ class ConvolutionTab(QWidget):
         self.kernel_editor.setFixedHeight(120)
         self.kernel_editor.setStyleSheet("font-family: monospace; font-size: 12px;")
         side_layout.addWidget(self.kernel_editor)
-
-        hint = QLabel("Enter space- or comma-separated rows (e.g. 3x3 or 5x5).", sidebar)
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #64748b; font-size: 11px;")
-        side_layout.addWidget(hint)
 
         self.apply_btn = QPushButton("Apply && Benchmark", sidebar)
         self.apply_btn.clicked.connect(self.run_convolution)

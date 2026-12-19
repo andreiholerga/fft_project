@@ -27,7 +27,7 @@ def test_main_window_initializes_six_tabs_and_handles_validation_banner(
     window.show()
     assert window.tab_widget.count() == 6
     assert window.validation_banner.isVisible() is False
-    assert "Ready" in window.statusBar().currentMessage()
+    assert window.statusBar().isVisible() is False
 
     # Non-crashing inline validation banner + status bar update
     window.report_validation_error("Harmonic count must be between 1 and 300.")

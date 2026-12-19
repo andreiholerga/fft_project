@@ -523,14 +523,6 @@ class EpicycleTab(QWidget):
             parent=epi_page,
         )
         epi_layout.addWidget(self.canvas, stretch=1)
-
-        hint_label = QLabel(
-            "Tip: Click and drag anywhere on the canvas to draw your own closed contour.",
-            epi_page,
-        )
-        hint_label.setStyleSheet("color: #64748b; font-size: 12px;")
-        hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        epi_layout.addWidget(hint_label)
         self.sub_tabs.addTab(epi_page, "Fourier Epicycles")
 
         # Sub-view 2: 1D Heat Equation PDE Motivation

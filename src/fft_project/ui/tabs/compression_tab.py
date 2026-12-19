@@ -66,7 +66,6 @@ class CompressionTab(QWidget):
         sidebar, side_layout = create_sidebar(self, width=290)
 
         side_layout.addWidget(create_section_label("Image Source", sidebar))
-        side_layout.addWidget(QLabel("Built-in Test Pattern", sidebar))
         self.preset_combo = QComboBox(sidebar)
         self.preset_combo.addItems(["Rings", "Checkerboard", "Gradient"])
         self.preset_combo.currentTextChanged.connect(self.load_preset)
@@ -104,16 +103,6 @@ class CompressionTab(QWidget):
             )
             quick_row.addWidget(btn)
         side_layout.addLayout(quick_row)
-
-        side_layout.addWidget(create_divider(sidebar))
-        note = QLabel(
-            "Keeping only the largest-magnitude 2D FFT coefficients discards high-frequency "
-            "noise while preserving global structure after the inverse 2D FFT.",
-            sidebar,
-        )
-        note.setWordWrap(True)
-        note.setStyleSheet("color: #64748b; font-size: 12px;")
-        side_layout.addWidget(note)
 
         side_layout.addStretch()
         root_layout.addWidget(sidebar)

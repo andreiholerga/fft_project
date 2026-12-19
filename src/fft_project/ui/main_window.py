@@ -43,10 +43,6 @@ QWidget {
     color: #1e293b;
     font-size: 13px;
 }
-QFrame#StudioHeader {
-    background-color: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
-}
 QFrame#StudioSidebar {
     background-color: #f8fafc;
     border-right: 1px solid #e2e8f0;
@@ -73,6 +69,9 @@ QLabel#MetricBanner {
 QTabWidget#MainStudioTabs::pane {
     border: none;
     border-top: 1px solid #e2e8f0;
+    background-color: #ffffff;
+}
+QTabWidget#MainStudioTabs > QTabBar {
     background-color: #ffffff;
 }
 QTabWidget#MainStudioTabs > QTabBar::tab {
@@ -258,7 +257,7 @@ class MainWindow(QMainWindow):
         """
         super().__init__()
         self._metadata = metadata if metadata is not None else get_app_metadata()
-        self.setWindowTitle(f"{self._metadata.name} v{self._metadata.version}")
+        self.setWindowTitle(self._metadata.name)
         self.setMinimumSize(1120, 740)
         self._apply_light_palette()
         self.setStyleSheet(_STUDIO_STYLESHEET)
@@ -267,23 +266,6 @@ class MainWindow(QMainWindow):
         root_layout = QVBoxLayout(central)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
-
-        # Compact studio header bar
-        header = QFrame(central)
-        header.setObjectName("StudioHeader")
-        header_row = QHBoxLayout(header)
-        header_row.setContentsMargins(18, 10, 18, 10)
-        title_label = QLabel(self._metadata.name, header)
-        title_label.setStyleSheet("font-size: 16px; font-weight: 700; color: #0f172a;")
-        version_label = QLabel(f"v{self._metadata.version}  ·  From-Scratch FFT", header)
-        version_label.setStyleSheet(
-            "font-size: 12px; color: #64748b; background: #f1f5f9; "
-            "border-radius: 10px; padding: 3px 10px;"
-        )
-        header_row.addWidget(title_label)
-        header_row.addStretch()
-        header_row.addWidget(version_label)
-        root_layout.addWidget(header)
 
         # Shared non-crashing inline validation error banner
         self.validation_banner = QFrame(central)
@@ -315,8 +297,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         status_bar = QStatusBar(self)
+        status_bar.hide()
         self.setStatusBar(status_bar)
-        self.report_status("Ready — select a workspace tab to begin.")
 
     def _apply_light_palette(self) -> None:
         """Apply Fusion style and explicit light palette so controls stay readable in OS Dark Mode."""

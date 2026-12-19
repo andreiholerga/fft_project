@@ -12,6 +12,7 @@ from collections.abc import Sequence
 import sys
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -99,6 +100,95 @@ QPushButton[secondary="true"] {
 QPushButton[secondary="true"]:hover {
     background-color: #cbd5e1;
 }
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox {
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 4px 8px;
+    selection-background-color: #2563eb;
+    selection-color: #ffffff;
+}
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    border: 1px solid #2563eb;
+}
+QComboBox {
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 4px 10px;
+}
+QComboBox:hover {
+    border-color: #94a3b8;
+}
+QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    selection-background-color: #dbeafe;
+    selection-color: #1e3a8a;
+}
+QTableWidget, QTableView {
+    background-color: #ffffff;
+    alternate-background-color: #f8fafc;
+    color: #0f172a;
+    gridline-color: #e2e8f0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    selection-background-color: #dbeafe;
+    selection-color: #1e3a8a;
+}
+QTableWidget::item, QTableView::item {
+    color: #0f172a;
+    padding: 4px 6px;
+}
+QHeaderView::section {
+    background-color: #eff4fb;
+    color: #1e293b;
+    border: none;
+    border-right: 1px solid #dce4f0;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    font-weight: 600;
+}
+QTableCornerButton::section {
+    background-color: #eff4fb;
+    border: none;
+    border-right: 1px solid #dce4f0;
+    border-bottom: 1px solid #cbd5e1;
+}
+QCheckBox {
+    color: #1e293b;
+    spacing: 6px;
+}
+QSlider::groove:horizontal {
+    height: 6px;
+    background: #dbe3ef;
+    border-radius: 3px;
+}
+QSlider::sub-page:horizontal {
+    background: #3b82f6;
+    border-radius: 3px;
+}
+QSlider::handle:horizontal {
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    width: 14px;
+    height: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+QScrollBar:vertical {
+    background: #f1f5f9;
+    width: 10px;
+    border-radius: 5px;
+}
+QScrollBar::handle:vertical {
+    background: #cbd5e1;
+    min-height: 24px;
+    border-radius: 5px;
+}
 QFrame#ValidationBanner {
     background-color: #fef2f2;
     border: 1px solid #ef4444;
@@ -131,6 +221,7 @@ class MainWindow(QMainWindow):
         self._metadata = metadata if metadata is not None else get_app_metadata()
         self.setWindowTitle(f"{self._metadata.name} v{self._metadata.version}")
         self.setMinimumSize(1120, 740)
+        self._apply_light_palette()
         self.setStyleSheet(_STUDIO_STYLESHEET)
 
         central = QWidget(self)
@@ -179,6 +270,25 @@ class MainWindow(QMainWindow):
         status_bar = QStatusBar(self)
         self.setStatusBar(status_bar)
         self.report_status("Ready — select a tab or load a signal to begin.")
+
+    def _apply_light_palette(self) -> None:
+        """Apply Fusion style and explicit light palette so controls stay readable in OS Dark Mode."""
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.setStyle("Fusion")
+        palette = QPalette()
+        palette.setColor(QPalette.ColorRole.Window, QColor("#f3f6fb"))
+        palette.setColor(QPalette.ColorRole.WindowText, QColor("#1e293b"))
+        palette.setColor(QPalette.ColorRole.Base, QColor("#ffffff"))
+        palette.setColor(QPalette.ColorRole.AlternateBase, QColor("#f8fafc"))
+        palette.setColor(QPalette.ColorRole.Text, QColor("#0f172a"))
+        palette.setColor(QPalette.ColorRole.Button, QColor("#ffffff"))
+        palette.setColor(QPalette.ColorRole.ButtonText, QColor("#0f172a"))
+        palette.setColor(QPalette.ColorRole.Highlight, QColor("#2563eb"))
+        palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
+        if isinstance(app, QApplication):
+            app.setPalette(palette)
+        self.setPalette(palette)
 
     def _init_default_tabs(self) -> None:
         """Populate the 6 studio tab slots."""

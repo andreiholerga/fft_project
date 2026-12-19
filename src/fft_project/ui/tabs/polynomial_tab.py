@@ -247,6 +247,7 @@ class PolynomialTab(QWidget):
             QHeaderView.ResizeMode.Stretch
         )
         self.results_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.results_table.setAlternatingRowColors(True)
         splitter.addWidget(self.results_table)
         splitter.setSizes([640, 380])
         bench_layout.addWidget(splitter, stretch=1)

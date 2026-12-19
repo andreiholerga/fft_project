@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage, QPixmap
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 
 def qimage_to_grayscale_matrix(
@@ -59,24 +59,28 @@ def matrix_to_qimage(
     return img
 
 
-class ImagePanelWidget(QWidget):
-    """Titled image preview card with smooth aspect-preserving scaling."""
+class ImagePanelWidget(QFrame):
+    """Clean titled image preview card with aspect-preserving scaling."""
 
     def __init__(self, title: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumSize(210, 220)
+        self.setMinimumSize(200, 220)
+        self.setStyleSheet(
+            "ImagePanelWidget { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }"
+        )
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(8)
 
         self.title_label = QLabel(title, self)
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.title_label.setStyleSheet("font-weight: 600; color: #334155;")
+        self.title_label.setStyleSheet("font-size: 12px; font-weight: 600; color: #475569; border: none;")
 
         self.image_label = QLabel(self)
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumSize(180, 180)
+        self.image_label.setMinimumSize(170, 170)
         self.image_label.setStyleSheet(
-            "background-color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px;"
+            "background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px;"
         )
 
         layout.addWidget(self.title_label)
@@ -105,12 +109,13 @@ class ImagePanelWidget(QWidget):
         if self._pixmap is None or self._pixmap.isNull():
             return
         scaled = self._pixmap.scaled(
-            max(16, self.image_label.width() - 6),
-            max(16, self.image_label.height() - 6),
+            max(16, self.image_label.width() - 14),
+            max(16, self.image_label.height() - 14),
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.FastTransformation,
         )
         self.image_label.setPixmap(scaled)
 
     def resizeEvent(self, event: object) -> None:
+        super().resizeEvent(event)
         self._refresh()

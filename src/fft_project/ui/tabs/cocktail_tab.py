@@ -11,11 +11,11 @@ from collections.abc import Callable
 import math
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -37,6 +37,12 @@ from fft_project.services.cocktail_party import (
 )
 from fft_project.services.validation import ValidationError
 from fft_project.ui.audio_player import QtAudioPlayer
+from fft_project.ui.layout_helpers import (
+    create_divider,
+    create_metric_banner,
+    create_section_label,
+    create_sidebar,
+)
 
 
 def _spectrogram_to_qimage(spec: list[list[float]]) -> QImage:
@@ -62,21 +68,27 @@ def _spectrogram_to_qimage(spec: list[list[float]]) -> QImage:
     return img
 
 
-class SpectrogramCardWidget(QWidget):
-    """Titled heatmap widget displaying a single time-frequency spectrogram."""
+class SpectrogramCardWidget(QFrame):
+    """Clean titled heatmap card displaying a single time-frequency spectrogram."""
 
     def __init__(self, title: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumSize(220, 150)
+        self.setMinimumSize(220, 160)
+        self.setStyleSheet(
+            "SpectrogramCardWidget { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }"
+        )
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(6)
+
         self.title_label = QLabel(title, self)
-        self.title_label.setStyleSheet("font-weight: 600; color: #334155;")
+        self.title_label.setStyleSheet("font-size: 12px; font-weight: 600; color: #475569; border: none;")
+
         self.image_label = QLabel(self)
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setMinimumHeight(110)
         self.image_label.setStyleSheet(
-            "background-color: #0f172a; border: 1px solid #cbd5e1; border-radius: 4px;"
+            "background-color: #0f172a; border: 1px solid #e2e8f0; border-radius: 6px;"
         )
         layout.addWidget(self.title_label)
         layout.addWidget(self.image_label, stretch=1)
@@ -105,6 +117,7 @@ class SpectrogramCardWidget(QWidget):
         self.image_label.setPixmap(scaled)
 
     def resizeEvent(self, event: object) -> None:
+        super().resizeEvent(event)
         self._refresh_pixmap()
 
 
@@ -128,79 +141,100 @@ class CocktailTab(QWidget):
         self._truth_sources: tuple[list[float], list[float]] | None = None
         self._result: SourceSeparationResult | None = None
 
-        root_layout = QVBoxLayout(self)
+        root_layout = QHBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        ctrl_group = QGroupBox("Mixture Input, Separation Parameters && Export", self)
-        ctrl_layout = QVBoxLayout(ctrl_group)
+        # Left inspector sidebar
+        sidebar, side_layout = create_sidebar(self, width=290)
 
-        row1 = QHBoxLayout()
-        self.demo_btn = QPushButton("Load Built-in Cocktail Demo", ctrl_group)
+        side_layout.addWidget(create_section_label("Mixture Input", sidebar))
+        self.demo_btn = QPushButton("Load Built-in Demo", sidebar)
+        self.demo_btn.setProperty("secondary", True)
         self.demo_btn.clicked.connect(self.load_builtin_demo)
-        row1.addWidget(self.demo_btn)
+        side_layout.addWidget(self.demo_btn)
 
-        self.upload_btn = QPushButton("Upload WAV (Mono/Stereo)...", ctrl_group)
+        self.upload_btn = QPushButton("Upload WAV (Mono/Stereo)...", sidebar)
         self.upload_btn.setProperty("secondary", True)
         self.upload_btn.clicked.connect(self._browse_open_wav)
-        row1.addWidget(self.upload_btn)
+        side_layout.addWidget(self.upload_btn)
 
-        row1.addWidget(QLabel("Sources:", ctrl_group))
-        self.num_sources_spin = QSpinBox(ctrl_group)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Separation Settings", sidebar))
+
+        src_row = QHBoxLayout()
+        src_row.addWidget(QLabel("Target Sources", sidebar))
+        src_row.addStretch()
+        self.num_sources_spin = QSpinBox(sidebar)
         self.num_sources_spin.setRange(2, 4)
         self.num_sources_spin.setValue(2)
-        row1.addWidget(self.num_sources_spin)
+        self.num_sources_spin.setFixedWidth(72)
+        src_row.addWidget(self.num_sources_spin)
+        side_layout.addLayout(src_row)
 
-        row1.addWidget(QLabel("Mode:", ctrl_group))
-        self.mode_combo = QComboBox(ctrl_group)
+        side_layout.addWidget(QLabel("Algorithm Mode", sidebar))
+        self.mode_combo = QComboBox(sidebar)
         self.mode_combo.addItems(["Auto (Stereo DUET / Mono NMF)", "Force NMF Mono"])
-        row1.addWidget(self.mode_combo)
+        side_layout.addWidget(self.mode_combo)
 
-        self.separate_btn = QPushButton("Separate Sources", ctrl_group)
+        self.separate_btn = QPushButton("Separate Sources", sidebar)
         self.separate_btn.clicked.connect(self.run_separation)
-        row1.addWidget(self.separate_btn)
-        row1.addStretch()
-        ctrl_layout.addLayout(row1)
+        side_layout.addWidget(self.separate_btn)
 
-        row2 = QHBoxLayout()
-        self.play_mix_btn = QPushButton("Play Mix", ctrl_group)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Isolated Tracks", sidebar))
+
+        side_layout.addWidget(QLabel("Selected Track", sidebar))
+        self.track_combo = QComboBox(sidebar)
+        side_layout.addWidget(self.track_combo)
+
+        play_row = QHBoxLayout()
+        play_row.setSpacing(8)
+        self.play_source_btn = QPushButton("Play Track", sidebar)
+        self.play_source_btn.setProperty("secondary", True)
+        self.play_source_btn.clicked.connect(self.play_selected_source)
+        play_row.addWidget(self.play_source_btn, stretch=1)
+
+        self.play_mix_btn = QPushButton("Play Mix", sidebar)
         self.play_mix_btn.setProperty("secondary", True)
         self.play_mix_btn.clicked.connect(self.play_mix)
-        row2.addWidget(self.play_mix_btn)
+        play_row.addWidget(self.play_mix_btn, stretch=1)
+        side_layout.addLayout(play_row)
 
-        row2.addWidget(QLabel("Isolated Track:", ctrl_group))
-        self.track_combo = QComboBox(ctrl_group)
-        row2.addWidget(self.track_combo)
-
-        self.play_source_btn = QPushButton("Play Selected Source", ctrl_group)
-        self.play_source_btn.clicked.connect(self.play_selected_source)
-        row2.addWidget(self.play_source_btn)
-
-        self.export_source_btn = QPushButton("Export Selected WAV...", ctrl_group)
+        action_row = QHBoxLayout()
+        action_row.setSpacing(8)
+        self.export_source_btn = QPushButton("Export WAV...", sidebar)
         self.export_source_btn.setProperty("secondary", True)
         self.export_source_btn.clicked.connect(self._browse_save_source)
-        row2.addWidget(self.export_source_btn)
+        action_row.addWidget(self.export_source_btn, stretch=1)
 
-        self.stop_btn = QPushButton("Stop", ctrl_group)
+        self.stop_btn = QPushButton("Stop", sidebar)
         self.stop_btn.setProperty("secondary", True)
         self.stop_btn.clicked.connect(self._player.stop)
-        row2.addWidget(self.stop_btn)
-        row2.addStretch()
-        ctrl_layout.addLayout(row2)
+        action_row.addWidget(self.stop_btn)
+        side_layout.addLayout(action_row)
 
-        self.metrics_label = QLabel("No mixture loaded.", ctrl_group)
-        self.metrics_label.setStyleSheet("font-weight: 600; color: #1d4ed8;")
-        ctrl_layout.addWidget(self.metrics_label)
-        root_layout.addWidget(ctrl_group)
+        side_layout.addStretch()
+        root_layout.addWidget(sidebar)
 
-        # Spectrogram grid: mix + isolated sources
-        spec_group = QGroupBox("Time-Frequency Spectrograms", self)
-        spec_layout = QVBoxLayout(spec_group)
-        self.mix_spec_card = SpectrogramCardWidget("Input Mixture Spectrogram", spec_group)
-        spec_layout.addWidget(self.mix_spec_card, stretch=1)
+        # Right clean workspace stage
+        stage = QWidget(self)
+        stage_layout = QVBoxLayout(stage)
+        stage_layout.setContentsMargins(18, 16, 18, 16)
+        stage_layout.setSpacing(12)
+
+        self.metrics_label = create_metric_banner("No mixture loaded.", stage)
+        stage_layout.addWidget(self.metrics_label)
+
+        self.mix_spec_card = SpectrogramCardWidget("Input Mixture Spectrogram", stage)
+        stage_layout.addWidget(self.mix_spec_card, stretch=1)
 
         self.sources_row_layout = QHBoxLayout()
+        self.sources_row_layout.setSpacing(12)
         self._source_cards: list[SpectrogramCardWidget] = []
-        spec_layout.addLayout(self.sources_row_layout, stretch=1)
-        root_layout.addWidget(spec_group, stretch=1)
+        stage_layout.addLayout(self.sources_row_layout, stretch=1)
+
+        root_layout.addWidget(stage, stretch=1)
 
         self.load_builtin_demo()
 

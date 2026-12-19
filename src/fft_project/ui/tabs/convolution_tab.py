@@ -10,17 +10,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
     QPushButton,
-    QSplitter,
     QTextEdit,
     QVBoxLayout,
     QWidget,
@@ -42,6 +40,12 @@ from fft_project.ui.image_widgets import (
     ImagePanelWidget,
     qimage_to_grayscale_matrix,
 )
+from fft_project.ui.layout_helpers import (
+    create_divider,
+    create_metric_banner,
+    create_section_label,
+    create_sidebar,
+)
 
 _SPEEDUP_EXPLANATION_TEXT = (
     "Why 2D FFT Convolution Achieves O(N^2 log N) Speedup:\n"
@@ -61,9 +65,7 @@ _SPEEDUP_EXPLANATION_TEXT = (
 
 def _format_kernel_text(kernel: list[list[float]]) -> str:
     """Format a 2D kernel matrix into aligned editable text rows."""
-    return "\n".join(
-        "  ".join(f"{val:.4g}" for val in row) for row in kernel
-    )
+    return "\n".join("  ".join(f"{val:.4g}" for val in row) for row in kernel)
 
 
 def _parse_kernel_text(text: str) -> list[list[float]]:
@@ -108,82 +110,98 @@ class ConvolutionTab(QWidget):
         self._image: list[list[float]] = []
         self._last_result: Conv2dComparisonResult | None = None
 
-        root_layout = QVBoxLayout(self)
+        root_layout = QHBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        # Top controls bar
-        ctrl_group = QGroupBox("Image, Kernel Preset && Custom Kernel Editor", self)
-        ctrl_layout = QVBoxLayout(ctrl_group)
+        # Left inspector sidebar
+        sidebar, side_layout = create_sidebar(self, width=300)
 
-        row1 = QHBoxLayout()
-        row1.addWidget(QLabel("Test Image:", ctrl_group))
-        self.image_combo = QComboBox(ctrl_group)
+        side_layout.addWidget(create_section_label("Image Source", sidebar))
+        side_layout.addWidget(QLabel("Built-in Test Pattern", sidebar))
+        self.image_combo = QComboBox(sidebar)
         self.image_combo.addItems(["Rings", "Checkerboard", "Gradient"])
         self.image_combo.currentTextChanged.connect(self.load_image_preset)
-        row1.addWidget(self.image_combo)
+        side_layout.addWidget(self.image_combo)
 
-        self.load_img_btn = QPushButton("Load PNG/JPG...", ctrl_group)
+        self.load_img_btn = QPushButton("Load PNG / JPG Image...", sidebar)
         self.load_img_btn.setProperty("secondary", True)
         self.load_img_btn.clicked.connect(self._browse_image_file)
-        row1.addWidget(self.load_img_btn)
+        side_layout.addWidget(self.load_img_btn)
 
-        row1.addWidget(QLabel("Kernel Preset:", ctrl_group))
-        self.kernel_combo = QComboBox(ctrl_group)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Convolution Kernel", sidebar))
+
+        side_layout.addWidget(QLabel("Kernel Preset", sidebar))
+        self.kernel_combo = QComboBox(sidebar)
         self.kernel_combo.addItems(list_kernel_presets())
         self.kernel_combo.setCurrentText("sobel")
         self.kernel_combo.currentTextChanged.connect(self.select_kernel_preset)
-        row1.addWidget(self.kernel_combo)
+        side_layout.addWidget(self.kernel_combo)
 
-        self.apply_btn = QPushButton("Apply && Benchmark", ctrl_group)
-        self.apply_btn.clicked.connect(self.run_convolution)
-        row1.addWidget(self.apply_btn)
-        row1.addStretch()
-        ctrl_layout.addLayout(row1)
-
-        editor_splitter = QSplitter(Qt.Orientation.Horizontal, ctrl_group)
-
-        kernel_box = QWidget(editor_splitter)
-        kernel_box_layout = QVBoxLayout(kernel_box)
-        kernel_box_layout.setContentsMargins(0, 0, 0, 0)
-        kernel_box_layout.addWidget(
-            QLabel("Custom Odd-Sized Kernel Matrix (space/comma-separated rows):", kernel_box)
-        )
-        self.kernel_editor = QPlainTextEdit(kernel_box)
-        self.kernel_editor.setMaximumHeight(96)
+        side_layout.addWidget(QLabel("Custom Odd-Sized Matrix", sidebar))
+        self.kernel_editor = QPlainTextEdit(sidebar)
+        self.kernel_editor.setFixedHeight(120)
         self.kernel_editor.setStyleSheet("font-family: monospace; font-size: 12px;")
-        kernel_box_layout.addWidget(self.kernel_editor)
-        editor_splitter.addWidget(kernel_box)
+        side_layout.addWidget(self.kernel_editor)
 
-        explain_box = QWidget(editor_splitter)
-        explain_layout = QVBoxLayout(explain_box)
-        explain_layout.setContentsMargins(0, 0, 0, 0)
-        explain_layout.addWidget(QLabel("Asymptotic O(N^2 log N) Speedup Explanation:", explain_box))
-        self.explanation_view = QTextEdit(explain_box)
-        self.explanation_view.setReadOnly(True)
-        self.explanation_view.setMaximumHeight(96)
-        self.explanation_view.setPlainText(_SPEEDUP_EXPLANATION_TEXT)
-        explain_layout.addWidget(self.explanation_view)
-        editor_splitter.addWidget(explain_box)
-        editor_splitter.setSizes([360, 620])
-        ctrl_layout.addWidget(editor_splitter)
+        hint = QLabel("Enter space- or comma-separated rows (e.g. 3x3 or 5x5).", sidebar)
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #64748b; font-size: 11px;")
+        side_layout.addWidget(hint)
 
-        self.metrics_label = QLabel("Ready.", ctrl_group)
-        self.metrics_label.setStyleSheet("font-weight: 600; color: #1d4ed8;")
-        ctrl_layout.addWidget(self.metrics_label)
-        root_layout.addWidget(ctrl_group)
+        self.apply_btn = QPushButton("Apply && Benchmark", sidebar)
+        self.apply_btn.clicked.connect(self.run_convolution)
+        side_layout.addWidget(self.apply_btn)
 
-        # Bottom image panels: Input | Spatial Output | FFT Output
-        view_group = QGroupBox(
-            "Convolution Output Comparison (Input | Direct Spatial | 2D FFT)",
-            self,
+        side_layout.addStretch()
+        root_layout.addWidget(sidebar)
+
+        # Right clean workspace stage
+        stage = QWidget(self)
+        stage_layout = QVBoxLayout(stage)
+        stage_layout.setContentsMargins(18, 16, 18, 16)
+        stage_layout.setSpacing(12)
+
+        self.metrics_label = create_metric_banner("Ready.", stage)
+        stage_layout.addWidget(self.metrics_label)
+
+        gallery_row = QHBoxLayout()
+        gallery_row.setSpacing(12)
+        self.input_panel = ImagePanelWidget("Input Image", stage)
+        self.spatial_panel = ImagePanelWidget("Direct Spatial Output", stage)
+        self.fft_panel = ImagePanelWidget("2D FFT Output", stage)
+        gallery_row.addWidget(self.input_panel, stretch=1)
+        gallery_row.addWidget(self.spatial_panel, stretch=1)
+        gallery_row.addWidget(self.fft_panel, stretch=1)
+        stage_layout.addLayout(gallery_row, stretch=5)
+
+        # Spacious readable speedup notes card
+        notes_card = QFrame(stage)
+        notes_card.setObjectName("ConvolutionNotesCard")
+        notes_card.setStyleSheet(
+            "QFrame#ConvolutionNotesCard { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }"
         )
-        view_layout = QHBoxLayout(view_group)
-        self.input_panel = ImagePanelWidget("Input Image", view_group)
-        self.spatial_panel = ImagePanelWidget("Direct Spatial Output", view_group)
-        self.fft_panel = ImagePanelWidget("2D FFT Output", view_group)
-        view_layout.addWidget(self.input_panel, stretch=1)
-        view_layout.addWidget(self.spatial_panel, stretch=1)
-        view_layout.addWidget(self.fft_panel, stretch=1)
-        root_layout.addWidget(view_group, stretch=1)
+        notes_layout = QVBoxLayout(notes_card)
+        notes_layout.setContentsMargins(12, 10, 12, 10)
+        notes_layout.setSpacing(6)
+
+        notes_title = QLabel("Convolution Theorem & Asymptotic Complexity", notes_card)
+        notes_title.setStyleSheet(
+            "font-size: 12px; font-weight: 600; color: #475569;"
+        )
+        notes_layout.addWidget(notes_title)
+
+        self.explanation_view = QTextEdit(notes_card)
+        self.explanation_view.setReadOnly(True)
+        self.explanation_view.setStyleSheet(
+            "QTextEdit { border: none; background: transparent; color: #334155; font-size: 12px; }"
+        )
+        self.explanation_view.setPlainText(_SPEEDUP_EXPLANATION_TEXT)
+        notes_layout.addWidget(self.explanation_view)
+        stage_layout.addWidget(notes_card, stretch=4)
+
+        root_layout.addWidget(stage, stretch=1)
 
         self._image = generate_test_image("rings", size=24)
         self.select_kernel_preset("sobel")

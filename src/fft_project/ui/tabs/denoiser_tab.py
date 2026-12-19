@@ -14,12 +14,11 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QSlider,
-    QSplitter,
     QVBoxLayout,
     QWidget,
 )
@@ -33,6 +32,12 @@ from fft_project.services.audio_io import (
 )
 from fft_project.services.validation import ValidationError
 from fft_project.ui.audio_player import QtAudioPlayer
+from fft_project.ui.layout_helpers import (
+    create_divider,
+    create_metric_banner,
+    create_section_label,
+    create_sidebar,
+)
 
 
 def _downsample_series(values: list[float], max_points: int = 400) -> list[float]:
@@ -61,24 +66,26 @@ class WaveformPlotWidget(QWidget):
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), QColor("#fcfdff"))
+        painter.fillRect(self.rect(), QColor("#ffffff"))
 
         w = float(self.width())
         h = float(self.height())
-        pad_x, pad_y = 18.0, 28.0
+        pad_x, pad_y = 18.0, 32.0
         plot_w = max(10.0, w - 2 * pad_x)
         plot_h = max(10.0, h - pad_y - 16.0)
         mid_y = pad_y + plot_h / 2.0
 
-        painter.setPen(QPen(QColor("#cbd5e1"), 1.0))
-        painter.drawRect(int(pad_x), int(pad_y), int(plot_w), int(plot_h))
+        painter.setPen(QPen(QColor("#f1f5f9"), 1.0))
         painter.drawLine(int(pad_x), int(mid_y), int(pad_x + plot_w), int(mid_y))
+        painter.setPen(QPen(QColor("#e2e8f0"), 1.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(int(pad_x), int(pad_y), int(plot_w), int(plot_h), 4, 4)
 
-        painter.setPen(QColor("#1e293b"))
+        painter.setPen(QColor("#0f172a"))
         painter.drawText(
             int(pad_x),
-            18,
-            "Time-Domain Waveform (Gray = Noisy Input, Blue = Denoised Output)",
+            20,
+            "Time-Domain Waveform   —   Gray: Noisy Input   |   Blue: Denoised Output",
         )
 
         if not self._noisy:
@@ -89,6 +96,7 @@ class WaveformPlotWidget(QWidget):
             if len(series) < 2:
                 return
             painter.setPen(QPen(color, width))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             path = QPainterPath()
             n_pts = len(series)
             for idx, val in enumerate(series):
@@ -124,22 +132,23 @@ class SpectrumPlotWidget(QWidget):
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), QColor("#fcfdff"))
+        painter.fillRect(self.rect(), QColor("#ffffff"))
 
         w = float(self.width())
         h = float(self.height())
-        pad_x, pad_y = 18.0, 28.0
+        pad_x, pad_y = 18.0, 32.0
         plot_w = max(10.0, w - 2 * pad_x)
         plot_h = max(10.0, h - pad_y - 16.0)
         base_y = pad_y + plot_h
 
-        painter.setPen(QPen(QColor("#cbd5e1"), 1.0))
-        painter.drawRect(int(pad_x), int(pad_y), int(plot_w), int(plot_h))
-        painter.setPen(QColor("#1e293b"))
+        painter.setPen(QPen(QColor("#e2e8f0"), 1.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(int(pad_x), int(pad_y), int(plot_w), int(plot_h), 4, 4)
+        painter.setPen(QColor("#0f172a"))
         painter.drawText(
             int(pad_x),
-            18,
-            "STFT Magnitude Spectrum (Gray = Noisy, Green = Denoised, Red Dashed = Noise Floor)",
+            20,
+            "STFT Magnitude Spectrum   —   Gray: Noisy   |   Green: Denoised   |   Red Dashed: Noise Floor",
         )
 
         if len(self._input_spec) < 2:
@@ -148,6 +157,7 @@ class SpectrumPlotWidget(QWidget):
 
         def _draw(series: list[float], pen: QPen) -> None:
             painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             path = QPainterPath()
             n_pts = len(series)
             for idx, val in enumerate(series):
@@ -188,80 +198,112 @@ class DenoiserTab(QWidget):
         self._sample_rate: int = 8000
         self._last_result: AudioDenoiseResult | None = None
 
-        root_layout = QVBoxLayout(self)
+        root_layout = QHBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        # Controls card
-        ctrl_group = QGroupBox("Audio Source, Spectral Threshold && Playback", self)
-        ctrl_layout = QVBoxLayout(ctrl_group)
+        # Left inspector sidebar
+        sidebar, side_layout = create_sidebar(self, width=290)
 
-        row1 = QHBoxLayout()
-        self.demo_btn = QPushButton("Load Built-in Noisy Demo", ctrl_group)
+        side_layout.addWidget(create_section_label("Audio Source", sidebar))
+        self.demo_btn = QPushButton("Load Built-in Demo", sidebar)
+        self.demo_btn.setProperty("secondary", True)
         self.demo_btn.clicked.connect(self.load_builtin_demo)
-        row1.addWidget(self.demo_btn)
+        side_layout.addWidget(self.demo_btn)
 
-        self.upload_btn = QPushButton("Upload WAV...", ctrl_group)
+        self.upload_btn = QPushButton("Upload WAV File...", sidebar)
         self.upload_btn.setProperty("secondary", True)
         self.upload_btn.clicked.connect(self._browse_open_wav)
-        row1.addWidget(self.upload_btn)
+        side_layout.addWidget(self.upload_btn)
 
-        self.export_btn = QPushButton("Export Denoised WAV...", ctrl_group)
-        self.export_btn.setProperty("secondary", True)
-        self.export_btn.clicked.connect(self._browse_save_wav)
-        row1.addWidget(self.export_btn)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Spectral Filter", sidebar))
 
-        row1.addStretch()
-
-        self.play_noisy_btn = QPushButton("Play Noisy", ctrl_group)
-        self.play_noisy_btn.setProperty("secondary", True)
-        self.play_noisy_btn.clicked.connect(self.play_noisy)
-        row1.addWidget(self.play_noisy_btn)
-
-        self.play_denoised_btn = QPushButton("Play Denoised", ctrl_group)
-        self.play_denoised_btn.clicked.connect(self.play_denoised)
-        row1.addWidget(self.play_denoised_btn)
-
-        self.stop_btn = QPushButton("Stop", ctrl_group)
-        self.stop_btn.setProperty("secondary", True)
-        self.stop_btn.clicked.connect(self._player.stop)
-        row1.addWidget(self.stop_btn)
-        ctrl_layout.addLayout(row1)
-
-        row2 = QHBoxLayout()
-        row2.addWidget(QLabel("Noise Threshold:", ctrl_group))
-        self.threshold_slider = QSlider(Qt.Orientation.Horizontal, ctrl_group)
-        self.threshold_slider.setRange(0, 400)
-        self.threshold_slider.setValue(180)
-        self.threshold_value_label = QLabel("1.80x", ctrl_group)
-        self.threshold_slider.valueChanged.connect(lambda _v: self.run_denoise())
-        row2.addWidget(self.threshold_slider, stretch=1)
-        row2.addWidget(self.threshold_value_label)
-
-        row2.addWidget(QLabel("Method:", ctrl_group))
-        self.method_combo = QComboBox(ctrl_group)
+        side_layout.addWidget(QLabel("Method", sidebar))
+        self.method_combo = QComboBox(sidebar)
         self.method_combo.addItems(["wiener", "spectral_subtraction"])
         self.method_combo.currentTextChanged.connect(lambda _t: self.run_denoise())
-        row2.addWidget(self.method_combo)
+        side_layout.addWidget(self.method_combo)
 
-        row2.addWidget(QLabel("STFT Window:", ctrl_group))
-        self.window_combo = QComboBox(ctrl_group)
+        side_layout.addWidget(QLabel("STFT Window Size", sidebar))
+        self.window_combo = QComboBox(sidebar)
         self.window_combo.addItems(["128", "256", "512"])
         self.window_combo.setCurrentText("256")
         self.window_combo.currentTextChanged.connect(lambda _t: self.run_denoise())
-        row2.addWidget(self.window_combo)
-        ctrl_layout.addLayout(row2)
+        side_layout.addWidget(self.window_combo)
 
-        self.metrics_label = QLabel("No audio loaded.", ctrl_group)
-        self.metrics_label.setStyleSheet("font-weight: 600; color: #1d4ed8;")
-        ctrl_layout.addWidget(self.metrics_label)
-        root_layout.addWidget(ctrl_group)
+        thresh_hdr = QHBoxLayout()
+        thresh_hdr.addWidget(QLabel("Noise Threshold", sidebar))
+        thresh_hdr.addStretch()
+        self.threshold_value_label = QLabel("1.80x", sidebar)
+        self.threshold_value_label.setStyleSheet("color: #2563eb; font-weight: 600;")
+        thresh_hdr.addWidget(self.threshold_value_label)
+        side_layout.addLayout(thresh_hdr)
 
-        # Plots splitter
-        splitter = QSplitter(Qt.Orientation.Vertical, self)
-        self.waveform_plot = WaveformPlotWidget(splitter)
-        self.spectrum_plot = SpectrumPlotWidget(splitter)
-        splitter.addWidget(self.waveform_plot)
-        splitter.addWidget(self.spectrum_plot)
-        root_layout.addWidget(splitter, stretch=1)
+        self.threshold_slider = QSlider(Qt.Orientation.Horizontal, sidebar)
+        self.threshold_slider.setRange(0, 400)
+        self.threshold_slider.setValue(180)
+        self.threshold_slider.valueChanged.connect(lambda _v: self.run_denoise())
+        side_layout.addWidget(self.threshold_slider)
+
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Playback & Export", sidebar))
+
+        self.play_denoised_btn = QPushButton("Play Denoised", sidebar)
+        self.play_denoised_btn.clicked.connect(self.play_denoised)
+        side_layout.addWidget(self.play_denoised_btn)
+
+        play_row = QHBoxLayout()
+        play_row.setSpacing(8)
+        self.play_noisy_btn = QPushButton("Play Noisy", sidebar)
+        self.play_noisy_btn.setProperty("secondary", True)
+        self.play_noisy_btn.clicked.connect(self.play_noisy)
+        play_row.addWidget(self.play_noisy_btn, stretch=1)
+
+        self.stop_btn = QPushButton("Stop", sidebar)
+        self.stop_btn.setProperty("secondary", True)
+        self.stop_btn.clicked.connect(self._player.stop)
+        play_row.addWidget(self.stop_btn)
+        side_layout.addLayout(play_row)
+
+        self.export_btn = QPushButton("Export Denoised WAV...", sidebar)
+        self.export_btn.setProperty("secondary", True)
+        self.export_btn.clicked.connect(self._browse_save_wav)
+        side_layout.addWidget(self.export_btn)
+
+        side_layout.addStretch()
+        root_layout.addWidget(sidebar)
+
+        # Right clean visualization stage
+        stage = QWidget(self)
+        stage_layout = QVBoxLayout(stage)
+        stage_layout.setContentsMargins(18, 16, 18, 16)
+        stage_layout.setSpacing(12)
+
+        self.metrics_label = create_metric_banner("No audio loaded.", stage)
+        stage_layout.addWidget(self.metrics_label)
+
+        wave_card = QFrame(stage)
+        wave_card.setStyleSheet(
+            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }"
+        )
+        wave_layout = QVBoxLayout(wave_card)
+        wave_layout.setContentsMargins(6, 6, 6, 6)
+        self.waveform_plot = WaveformPlotWidget(wave_card)
+        wave_layout.addWidget(self.waveform_plot)
+        stage_layout.addWidget(wave_card, stretch=1)
+
+        spec_card = QFrame(stage)
+        spec_card.setStyleSheet(
+            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }"
+        )
+        spec_layout = QVBoxLayout(spec_card)
+        spec_layout.setContentsMargins(6, 6, 6, 6)
+        self.spectrum_plot = SpectrumPlotWidget(spec_card)
+        spec_layout.addWidget(self.spectrum_plot)
+        stage_layout.addWidget(spec_card, stretch=1)
+
+        root_layout.addWidget(stage, stretch=1)
 
         self.load_builtin_demo()
 

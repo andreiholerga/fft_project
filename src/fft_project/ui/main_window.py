@@ -37,75 +37,114 @@ from fft_project.ui.tabs.polynomial_tab import PolynomialTab
 
 _STUDIO_STYLESHEET = """
 QMainWindow {
-    background-color: #f3f6fb;
+    background-color: #f8fafc;
 }
 QWidget {
     color: #1e293b;
     font-size: 13px;
 }
-QTabWidget::pane {
-    border: 1px solid #d5deeb;
+QFrame#StudioHeader {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+QFrame#StudioSidebar {
+    background-color: #f8fafc;
+    border-right: 1px solid #e2e8f0;
+}
+QFrame#SidebarDivider {
+    background-color: #e2e8f0;
+    border: none;
+}
+QLabel#SectionHeader {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    padding-top: 4px;
+}
+QLabel#MetricBanner {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-weight: 600;
+}
+QTabWidget#MainStudioTabs::pane {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    background-color: #ffffff;
+}
+QTabWidget#MainStudioTabs > QTabBar::tab {
+    background-color: transparent;
+    color: #64748b;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 16px;
+    margin-right: 2px;
+    font-weight: 500;
+}
+QTabWidget#MainStudioTabs > QTabBar::tab:hover {
+    color: #0f172a;
+    background-color: #f1f5f9;
+}
+QTabWidget#MainStudioTabs > QTabBar::tab:selected {
+    color: #2563eb;
+    border-bottom: 2px solid #2563eb;
+    font-weight: 600;
+}
+QTabWidget#SubViewTabs::pane {
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
     background-color: #ffffff;
-    padding: 8px;
 }
-QTabBar::tab {
-    background-color: #e6ecf5;
-    color: #334155;
-    border: 1px solid #d5deeb;
+QTabWidget#SubViewTabs > QTabBar::tab {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
     border-bottom: none;
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
-    padding: 8px 14px;
+    padding: 6px 14px;
     margin-right: 4px;
     font-weight: 500;
 }
-QTabBar::tab:selected {
+QTabWidget#SubViewTabs > QTabBar::tab:selected {
     background-color: #ffffff;
     color: #1d4ed8;
     font-weight: 600;
 }
-QGroupBox {
-    border: 1px solid #dce4f0;
-    border-radius: 6px;
-    margin-top: 10px;
-    padding: 10px 8px 8px 8px;
-    font-weight: 600;
-    background-color: #f8fafd;
-}
-QGroupBox::title {
-    subcontrol-origin: margin;
-    left: 10px;
-    padding: 0 4px;
-    color: #1e3a8a;
-}
 QPushButton {
     background-color: #2563eb;
     color: #ffffff;
-    border: none;
-    border-radius: 5px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
     padding: 6px 12px;
     font-weight: 500;
 }
 QPushButton:hover {
     background-color: #1d4ed8;
+    border-color: #1d4ed8;
 }
 QPushButton:disabled {
     background-color: #94a3b8;
+    border-color: #94a3b8;
 }
 QPushButton[secondary="true"] {
-    background-color: #e2e8f0;
-    color: #1e293b;
+    background-color: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
 }
 QPushButton[secondary="true"]:hover {
-    background-color: #cbd5e1;
+    background-color: #f1f5f9;
+    border-color: #94a3b8;
 }
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox {
     background-color: #ffffff;
     color: #0f172a;
     border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: 4px 8px;
+    border-radius: 6px;
+    padding: 5px 8px;
     selection-background-color: #2563eb;
     selection-color: #ffffff;
 }
@@ -116,8 +155,8 @@ QComboBox {
     background-color: #ffffff;
     color: #0f172a;
     border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: 4px 10px;
+    border-radius: 6px;
+    padding: 5px 10px;
 }
 QComboBox:hover {
     border-color: #94a3b8;
@@ -134,41 +173,41 @@ QTableWidget, QTableView {
     alternate-background-color: #f8fafc;
     color: #0f172a;
     gridline-color: #e2e8f0;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #e2e8f0;
     border-radius: 6px;
     selection-background-color: #dbeafe;
     selection-color: #1e3a8a;
 }
 QTableWidget::item, QTableView::item {
     color: #0f172a;
-    padding: 4px 6px;
+    padding: 4px 8px;
 }
 QHeaderView::section {
-    background-color: #eff4fb;
-    color: #1e293b;
+    background-color: #f8fafc;
+    color: #475569;
     border: none;
-    border-right: 1px solid #dce4f0;
-    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
     padding: 6px 8px;
     font-weight: 600;
 }
 QTableCornerButton::section {
-    background-color: #eff4fb;
+    background-color: #f8fafc;
     border: none;
-    border-right: 1px solid #dce4f0;
-    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
 }
 QCheckBox {
-    color: #1e293b;
+    color: #334155;
     spacing: 6px;
 }
 QSlider::groove:horizontal {
-    height: 6px;
-    background: #dbe3ef;
+    height: 5px;
+    background: #e2e8f0;
     border-radius: 3px;
 }
 QSlider::sub-page:horizontal {
-    background: #3b82f6;
+    background: #2563eb;
     border-radius: 3px;
 }
 QSlider::handle:horizontal {
@@ -181,28 +220,28 @@ QSlider::handle:horizontal {
 }
 QScrollBar:vertical {
     background: #f1f5f9;
-    width: 10px;
-    border-radius: 5px;
+    width: 9px;
+    border-radius: 4px;
 }
 QScrollBar::handle:vertical {
     background: #cbd5e1;
     min-height: 24px;
-    border-radius: 5px;
+    border-radius: 4px;
 }
 QFrame#ValidationBanner {
     background-color: #fef2f2;
-    border: 1px solid #ef4444;
-    border-radius: 6px;
-    padding: 6px 10px;
+    border-bottom: 1px solid #fecaca;
+    padding: 4px 12px;
 }
 QLabel#ValidationBannerText {
     color: #991b1b;
     font-weight: 500;
 }
 QStatusBar {
-    background-color: #e9eef6;
-    border-top: 1px solid #d5deeb;
-    color: #334155;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: 12px;
 }
 """
 
@@ -226,25 +265,31 @@ class MainWindow(QMainWindow):
 
         central = QWidget(self)
         root_layout = QVBoxLayout(central)
-        root_layout.setContentsMargins(12, 10, 12, 10)
-        root_layout.setSpacing(8)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        # Header bar
-        header_row = QHBoxLayout()
-        title_label = QLabel(self._metadata.name, central)
-        title_label.setStyleSheet("font-size: 18px; font-weight: 700; color: #0f172a;")
-        version_label = QLabel(f"v{self._metadata.version}  |  3-Tier From-Scratch FFT", central)
-        version_label.setStyleSheet("font-size: 12px; color: #475569;")
+        # Compact studio header bar
+        header = QFrame(central)
+        header.setObjectName("StudioHeader")
+        header_row = QHBoxLayout(header)
+        header_row.setContentsMargins(18, 10, 18, 10)
+        title_label = QLabel(self._metadata.name, header)
+        title_label.setStyleSheet("font-size: 16px; font-weight: 700; color: #0f172a;")
+        version_label = QLabel(f"v{self._metadata.version}  ·  From-Scratch FFT", header)
+        version_label.setStyleSheet(
+            "font-size: 12px; color: #64748b; background: #f1f5f9; "
+            "border-radius: 10px; padding: 3px 10px;"
+        )
         header_row.addWidget(title_label)
         header_row.addStretch()
         header_row.addWidget(version_label)
-        root_layout.addLayout(header_row)
+        root_layout.addWidget(header)
 
         # Shared non-crashing inline validation error banner
         self.validation_banner = QFrame(central)
         self.validation_banner.setObjectName("ValidationBanner")
         banner_layout = QHBoxLayout(self.validation_banner)
-        banner_layout.setContentsMargins(8, 4, 8, 4)
+        banner_layout.setContentsMargins(16, 6, 16, 6)
 
         self.validation_label = QLabel("", self.validation_banner)
         self.validation_label.setObjectName("ValidationBannerText")
@@ -252,7 +297,7 @@ class MainWindow(QMainWindow):
 
         dismiss_btn = QPushButton("Dismiss", self.validation_banner)
         dismiss_btn.setProperty("secondary", True)
-        dismiss_btn.setFixedWidth(84)
+        dismiss_btn.setFixedWidth(78)
         dismiss_btn.clicked.connect(self.clear_validation_error)
 
         banner_layout.addWidget(self.validation_label, stretch=1)
@@ -260,8 +305,10 @@ class MainWindow(QMainWindow):
         self.validation_banner.setVisible(False)
         root_layout.addWidget(self.validation_banner)
 
-        # Tabbed studio workspace
+        # Clean underline-style tabbed workspace
         self.tab_widget = QTabWidget(central)
+        self.tab_widget.setObjectName("MainStudioTabs")
+        self.tab_widget.setDocumentMode(True)
         root_layout.addWidget(self.tab_widget, stretch=1)
 
         self._init_default_tabs()
@@ -269,7 +316,7 @@ class MainWindow(QMainWindow):
 
         status_bar = QStatusBar(self)
         self.setStatusBar(status_bar)
-        self.report_status("Ready — select a tab or load a signal to begin.")
+        self.report_status("Ready — select a workspace tab to begin.")
 
     def _apply_light_palette(self) -> None:
         """Apply Fusion style and explicit light palette so controls stay readable in OS Dark Mode."""
@@ -277,7 +324,7 @@ class MainWindow(QMainWindow):
         if isinstance(app, QApplication):
             app.setStyle("Fusion")
         palette = QPalette()
-        palette.setColor(QPalette.ColorRole.Window, QColor("#f3f6fb"))
+        palette.setColor(QPalette.ColorRole.Window, QColor("#f8fafc"))
         palette.setColor(QPalette.ColorRole.WindowText, QColor("#1e293b"))
         palette.setColor(QPalette.ColorRole.Base, QColor("#ffffff"))
         palette.setColor(QPalette.ColorRole.AlternateBase, QColor("#f8fafc"))
@@ -297,42 +344,42 @@ class MainWindow(QMainWindow):
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.epicycle_tab, "1. Epicycles && Heat")
+        self.tab_widget.addTab(self.epicycle_tab, "Epicycles && Heat")
 
         self.polynomial_tab = PolynomialTab(
             on_error=self.report_validation_error,
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.polynomial_tab, "2. Poly Benchmark")
+        self.tab_widget.addTab(self.polynomial_tab, "Polynomial FFT")
 
         self.denoiser_tab = DenoiserTab(
             on_error=self.report_validation_error,
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.denoiser_tab, "3. Audio Denoiser")
+        self.tab_widget.addTab(self.denoiser_tab, "Audio Denoiser")
 
         self.cocktail_tab = CocktailTab(
             on_error=self.report_validation_error,
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.cocktail_tab, "4. Cocktail Party")
+        self.tab_widget.addTab(self.cocktail_tab, "Cocktail Party")
 
         self.compression_tab = CompressionTab(
             on_error=self.report_validation_error,
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.compression_tab, "5. Image Compression")
+        self.tab_widget.addTab(self.compression_tab, "Image Compression")
 
         self.convolution_tab = ConvolutionTab(
             on_error=self.report_validation_error,
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.convolution_tab, "6. 2D Convolution")
+        self.tab_widget.addTab(self.convolution_tab, "2D Convolution")
 
     def set_tab_widget(self, index: int, widget: QWidget, label: str | None = None) -> None:
         """Replace a studio tab slot at ``index`` with a concrete tab widget.

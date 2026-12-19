@@ -13,13 +13,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QComboBox,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
-    QSplitter,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -33,6 +32,11 @@ from fft_project.core.polynomial import (
     multiply_polynomials_naive,
 )
 from fft_project.services.validation import ValidationError, validate_float_range
+from fft_project.ui.layout_helpers import (
+    create_divider,
+    create_section_label,
+    create_sidebar,
+)
 
 
 def _parse_polynomial_text(text: str, field_name: str) -> list[float]:
@@ -77,7 +81,7 @@ class TimingCurveWidget(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumSize(420, 280)
+        self.setMinimumSize(420, 260)
         self._results: list[PolynomialBenchmarkResult] = []
 
     def set_results(self, results: list[PolynomialBenchmarkResult]) -> None:
@@ -88,35 +92,47 @@ class TimingCurveWidget(QWidget):
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), QColor("#fcfdff"))
+        painter.fillRect(self.rect(), QColor("#ffffff"))
 
         w = float(self.width())
         h = float(self.height())
-        pad_left, pad_right, pad_top, pad_bottom = 58.0, 42.0, 32.0, 36.0
+        pad_left, pad_right, pad_top, pad_bottom = 64.0, 36.0, 38.0, 36.0
         plot_w = max(10.0, w - pad_left - pad_right)
         plot_h = max(10.0, h - pad_top - pad_bottom)
 
-        # Frame & axes
-        painter.setPen(QPen(QColor("#cbd5e1"), 1.0))
-        painter.drawRect(int(pad_left), int(pad_top), int(plot_w), int(plot_h))
+        # Subtle horizontal gridlines
+        grid_pen = QPen(QColor("#f1f5f9"), 1.0)
+        painter.setPen(grid_pen)
+        for frac in (0.25, 0.5, 0.75):
+            y_grid = pad_top + plot_h * frac
+            painter.drawLine(int(pad_left), int(y_grid), int(pad_left + plot_w), int(y_grid))
 
-        painter.setPen(QColor("#1e293b"))
+        # Plot frame
+        painter.setPen(QPen(QColor("#e2e8f0"), 1.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(int(pad_left), int(pad_top), int(plot_w), int(plot_h), 4, 4)
+
+        painter.setPen(QColor("#0f172a"))
         painter.drawText(
             int(pad_left),
-            int(pad_top - 10),
+            int(pad_top - 12),
             "Runtime Scaling: Naive O(N^2) vs. Cooley-Tukey FFT O(N log N)",
         )
 
-        # Legend (top-left inside plot where curves are lowest)
+        # Clean top-left legend
         painter.setPen(QPen(QColor("#dc2626"), 2.5))
-        painter.drawLine(int(pad_left + 12), int(pad_top + 14), int(pad_left + 36), int(pad_top + 14))
+        painter.drawLine(
+            int(pad_left + 14), int(pad_top + 16), int(pad_left + 38), int(pad_top + 16)
+        )
         painter.setPen(QColor("#334155"))
-        painter.drawText(int(pad_left + 42), int(pad_top + 18), "Naive O(N^2)")
+        painter.drawText(int(pad_left + 44), int(pad_top + 20), "Naive O(N^2)")
 
         painter.setPen(QPen(QColor("#2563eb"), 2.5))
-        painter.drawLine(int(pad_left + 130), int(pad_top + 14), int(pad_left + 154), int(pad_top + 14))
+        painter.drawLine(
+            int(pad_left + 136), int(pad_top + 16), int(pad_left + 160), int(pad_top + 16)
+        )
         painter.setPen(QColor("#334155"))
-        painter.drawText(int(pad_left + 160), int(pad_top + 18), "FFT O(N log N)")
+        painter.drawText(int(pad_left + 166), int(pad_top + 20), "FFT O(N log N)")
 
         if not self._results:
             return
@@ -134,8 +150,8 @@ class TimingCurveWidget(QWidget):
 
         # Y-axis labels
         painter.setPen(QColor("#64748b"))
-        painter.drawText(4, int(pad_top + 10), f"{max_ms:.1f} ms")
-        painter.drawText(4, int(pad_top + plot_h), "0.0 ms")
+        painter.drawText(6, int(pad_top + 10), f"{max_ms:.1f} ms")
+        painter.drawText(6, int(pad_top + plot_h), "0.0 ms")
 
         def _xy(size: int, secs: float) -> tuple[float, float]:
             x_px = pad_left + ((size - min_n) / span_n) * plot_w
@@ -143,8 +159,7 @@ class TimingCurveWidget(QWidget):
             return x_px, y_px
 
         def _draw_series(attr: str, color: QColor) -> None:
-            pen = QPen(color, 2.4)
-            painter.setPen(pen)
+            painter.setPen(QPen(color, 2.4))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             path = QPainterPath()
             pts: list[tuple[float, float]] = []
@@ -164,10 +179,10 @@ class TimingCurveWidget(QWidget):
         _draw_series("fft_seconds", QColor("#2563eb"))
 
         # X-axis labels
-        painter.setPen(QColor("#475569"))
+        painter.setPen(QColor("#64748b"))
         for res in self._results:
             x_px, _ = _xy(res.size, 0.0)
-            painter.drawText(int(x_px - 14), int(pad_top + plot_h + 18), f"N={res.size}")
+            painter.drawText(int(x_px - 14), int(pad_top + plot_h + 20), f"N={res.size}")
 
 
 class PolynomialTab(QWidget):
@@ -185,74 +200,103 @@ class PolynomialTab(QWidget):
         self._on_status = on_status
         self._benchmark_results: list[PolynomialBenchmarkResult] = []
 
-        root_layout = QVBoxLayout(self)
+        root_layout = QHBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        # Top card: Interactive polynomial product verification
-        poly_group = QGroupBox(
-            "Verify Exact Agreement: Naive vs. Cooley-Tukey FFT Multiplication",
-            self,
-        )
-        poly_layout = QVBoxLayout(poly_group)
+        # Left inspector sidebar
+        sidebar, side_layout = create_sidebar(self, width=320)
 
-        input_row = QHBoxLayout()
-        input_row.addWidget(QLabel("P(x) coeffs:", poly_group))
-        self.poly_a_edit = QLineEdit("1, 2, 3, -1", poly_group)
-        input_row.addWidget(self.poly_a_edit, stretch=1)
+        side_layout.addWidget(create_section_label("Multiply Polynomials", sidebar))
+        side_layout.addWidget(QLabel("P(x) coefficients", sidebar))
+        self.poly_a_edit = QLineEdit("1, 2, 3, -1", sidebar)
+        side_layout.addWidget(self.poly_a_edit)
 
-        input_row.addWidget(QLabel("Q(x) coeffs:", poly_group))
-        self.poly_b_edit = QLineEdit("4, -2, 1, 5", poly_group)
-        input_row.addWidget(self.poly_b_edit, stretch=1)
+        side_layout.addWidget(QLabel("Q(x) coefficients", sidebar))
+        self.poly_b_edit = QLineEdit("4, -2, 1, 5", sidebar)
+        side_layout.addWidget(self.poly_b_edit)
 
-        self.multiply_btn = QPushButton("Multiply Polynomials", poly_group)
+        self.multiply_btn = QPushButton("Multiply Polynomials", sidebar)
         self.multiply_btn.clicked.connect(self.run_polynomial_multiply)
-        input_row.addWidget(self.multiply_btn)
-        poly_layout.addLayout(input_row)
+        side_layout.addWidget(self.multiply_btn)
 
-        self.naive_result_label = QLabel("Naive O(N^2): —", poly_group)
-        self.fft_result_label = QLabel("FFT O(N log N): —", poly_group)
-        self.error_metric_label = QLabel("Max |Naive - FFT|: —", poly_group)
-        self.error_metric_label.setStyleSheet("font-weight: 600; color: #1d4ed8;")
+        # Compact verification readout card
+        readout_card = QFrame(sidebar)
+        readout_card.setStyleSheet(
+            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; }"
+        )
+        readout_layout = QVBoxLayout(readout_card)
+        readout_layout.setContentsMargins(10, 10, 10, 10)
+        readout_layout.setSpacing(6)
 
-        poly_layout.addWidget(self.naive_result_label)
-        poly_layout.addWidget(self.fft_result_label)
-        poly_layout.addWidget(self.error_metric_label)
-        root_layout.addWidget(poly_group)
+        self.naive_result_label = QLabel("Naive O(N^2): —", readout_card)
+        self.naive_result_label.setWordWrap(True)
+        self.naive_result_label.setStyleSheet("font-size: 12px; color: #475569; border: none;")
 
-        # Bottom card: Scaling benchmark curve + table
-        bench_group = QGroupBox("Asymptotic Complexity && Timing Benchmark", self)
-        bench_layout = QVBoxLayout(bench_group)
+        self.fft_result_label = QLabel("FFT O(N log N): —", readout_card)
+        self.fft_result_label.setWordWrap(True)
+        self.fft_result_label.setStyleSheet("font-size: 12px; color: #0f172a; border: none;")
 
-        ctrl_row = QHBoxLayout()
-        ctrl_row.addWidget(QLabel("Max Coefficient Count (N):", bench_group))
-        self.max_n_combo = QComboBox(bench_group)
+        self.error_metric_label = QLabel("Max |Naive - FFT|: —", readout_card)
+        self.error_metric_label.setWordWrap(True)
+        self.error_metric_label.setStyleSheet(
+            "font-size: 12px; font-weight: 600; color: #1d4ed8; border: none; padding-top: 2px;"
+        )
+
+        readout_layout.addWidget(self.naive_result_label)
+        readout_layout.addWidget(self.fft_result_label)
+        readout_layout.addWidget(self.error_metric_label)
+        side_layout.addWidget(readout_card)
+
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Scaling Benchmark", sidebar))
+
+        n_row = QHBoxLayout()
+        n_row.addWidget(QLabel("Max Size (N)", sidebar))
+        self.max_n_combo = QComboBox(sidebar)
         self.max_n_combo.addItems(["256", "512", "1024"])
         self.max_n_combo.setCurrentText("256")
-        ctrl_row.addWidget(self.max_n_combo)
+        n_row.addWidget(self.max_n_combo, stretch=1)
+        side_layout.addLayout(n_row)
 
-        self.benchmark_btn = QPushButton("Run Scaling Benchmark", bench_group)
+        self.benchmark_btn = QPushButton("Run Scaling Benchmark", sidebar)
+        self.benchmark_btn.setProperty("secondary", True)
         self.benchmark_btn.clicked.connect(self.run_scaling_benchmark)
-        ctrl_row.addWidget(self.benchmark_btn)
-        ctrl_row.addStretch()
-        bench_layout.addLayout(ctrl_row)
+        side_layout.addWidget(self.benchmark_btn)
 
-        splitter = QSplitter(Qt.Orientation.Horizontal, bench_group)
-        self.curve_widget = TimingCurveWidget(splitter)
-        splitter.addWidget(self.curve_widget)
+        side_layout.addStretch()
+        root_layout.addWidget(sidebar)
 
-        self.results_table = QTableWidget(0, 4, splitter)
+        # Right clean workspace stage: chart above, clean results table below
+        stage = QWidget(self)
+        stage_layout = QVBoxLayout(stage)
+        stage_layout.setContentsMargins(18, 16, 18, 16)
+        stage_layout.setSpacing(14)
+
+        chart_card = QFrame(stage)
+        chart_card.setStyleSheet(
+            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }"
+        )
+        chart_layout = QVBoxLayout(chart_card)
+        chart_layout.setContentsMargins(8, 8, 8, 8)
+        self.curve_widget = TimingCurveWidget(chart_card)
+        chart_layout.addWidget(self.curve_widget)
+        stage_layout.addWidget(chart_card, stretch=3)
+
+        self.results_table = QTableWidget(0, 4, stage)
         self.results_table.setHorizontalHeaderLabels(
             ["Size N", "Naive (ms)", "FFT (ms)", "Max Error"]
         )
+        self.results_table.verticalHeader().setVisible(False)
         self.results_table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.Stretch
         )
         self.results_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.results_table.setAlternatingRowColors(True)
-        splitter.addWidget(self.results_table)
-        splitter.setSizes([640, 380])
-        bench_layout.addWidget(splitter, stretch=1)
+        self.results_table.setShowGrid(False)
+        stage_layout.addWidget(self.results_table, stretch=2)
 
-        root_layout.addWidget(bench_group, stretch=1)
+        root_layout.addWidget(stage, stretch=1)
 
         self.run_polynomial_multiply()
         self.run_scaling_benchmark()

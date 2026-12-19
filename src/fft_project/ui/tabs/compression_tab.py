@@ -15,7 +15,6 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -33,6 +32,12 @@ from fft_project.services.validation import ValidationError
 from fft_project.ui.image_widgets import (
     ImagePanelWidget,
     qimage_to_grayscale_matrix,
+)
+from fft_project.ui.layout_helpers import (
+    create_divider,
+    create_metric_banner,
+    create_section_label,
+    create_sidebar,
 )
 
 
@@ -53,51 +58,86 @@ class CompressionTab(QWidget):
         self._original_image: list[list[float]] = []
         self._last_result: ImageCompressionResult | None = None
 
-        root_layout = QVBoxLayout(self)
+        root_layout = QHBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        ctrl_group = QGroupBox("Image Source && Spectral Keep-Percentage", self)
-        ctrl_layout = QVBoxLayout(ctrl_group)
+        # Left inspector sidebar
+        sidebar, side_layout = create_sidebar(self, width=290)
 
-        row1 = QHBoxLayout()
-        row1.addWidget(QLabel("Test Image:", ctrl_group))
-        self.preset_combo = QComboBox(ctrl_group)
+        side_layout.addWidget(create_section_label("Image Source", sidebar))
+        side_layout.addWidget(QLabel("Built-in Test Pattern", sidebar))
+        self.preset_combo = QComboBox(sidebar)
         self.preset_combo.addItems(["Rings", "Checkerboard", "Gradient"])
         self.preset_combo.currentTextChanged.connect(self.load_preset)
-        row1.addWidget(self.preset_combo)
+        side_layout.addWidget(self.preset_combo)
 
-        self.load_btn = QPushButton("Load PNG/JPG Image...", ctrl_group)
+        self.load_btn = QPushButton("Load PNG / JPG Image...", sidebar)
         self.load_btn.setProperty("secondary", True)
         self.load_btn.clicked.connect(self._browse_image_file)
-        row1.addWidget(self.load_btn)
+        side_layout.addWidget(self.load_btn)
 
-        row1.addWidget(QLabel("Keep FFT Coefficients (%):", ctrl_group))
-        self.keep_slider = QSlider(Qt.Orientation.Horizontal, ctrl_group)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Spectral Thresholding", sidebar))
+
+        keep_hdr = QHBoxLayout()
+        keep_hdr.addWidget(QLabel("Keep FFT Coefficients", sidebar))
+        keep_hdr.addStretch()
+        self.keep_label = QLabel("15%", sidebar)
+        self.keep_label.setStyleSheet("color: #2563eb; font-weight: 700;")
+        keep_hdr.addWidget(self.keep_label)
+        side_layout.addLayout(keep_hdr)
+
+        self.keep_slider = QSlider(Qt.Orientation.Horizontal, sidebar)
         self.keep_slider.setRange(1, 100)
         self.keep_slider.setValue(15)
-        self.keep_label = QLabel("15%", ctrl_group)
         self.keep_slider.valueChanged.connect(lambda _v: self.run_compression())
-        row1.addWidget(self.keep_slider, stretch=1)
-        row1.addWidget(self.keep_label)
-        ctrl_layout.addLayout(row1)
+        side_layout.addWidget(self.keep_slider)
 
-        self.metrics_label = QLabel("No image loaded.", ctrl_group)
-        self.metrics_label.setStyleSheet("font-weight: 600; color: #1d4ed8;")
-        ctrl_layout.addWidget(self.metrics_label)
-        root_layout.addWidget(ctrl_group)
+        quick_row = QHBoxLayout()
+        quick_row.setSpacing(6)
+        for pct in (5, 15, 50, 100):
+            btn = QPushButton(f"{pct}%", sidebar)
+            btn.setProperty("secondary", True)
+            btn.clicked.connect(
+                lambda _checked=False, target=pct: self.keep_slider.setValue(target)
+            )
+            quick_row.addWidget(btn)
+        side_layout.addLayout(quick_row)
 
-        # Side-by-side 3-panel visualization
-        view_group = QGroupBox(
-            "Side-by-Side Comparison: Original | 2D FFT Spectrum | Reconstructed",
-            self,
+        side_layout.addWidget(create_divider(sidebar))
+        note = QLabel(
+            "Keeping only the largest-magnitude 2D FFT coefficients discards high-frequency "
+            "noise while preserving global structure after the inverse 2D FFT.",
+            sidebar,
         )
-        view_layout = QHBoxLayout(view_group)
-        self.original_panel = ImagePanelWidget("Original Image", view_group)
-        self.spectrum_panel = ImagePanelWidget("Centered 2D FFT Log-Spectrum", view_group)
-        self.reconstructed_panel = ImagePanelWidget("Reconstructed (IFFT2D)", view_group)
-        view_layout.addWidget(self.original_panel, stretch=1)
-        view_layout.addWidget(self.spectrum_panel, stretch=1)
-        view_layout.addWidget(self.reconstructed_panel, stretch=1)
-        root_layout.addWidget(view_group, stretch=1)
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #64748b; font-size: 12px;")
+        side_layout.addWidget(note)
+
+        side_layout.addStretch()
+        root_layout.addWidget(sidebar)
+
+        # Right clean comparison gallery
+        stage = QWidget(self)
+        stage_layout = QVBoxLayout(stage)
+        stage_layout.setContentsMargins(18, 16, 18, 16)
+        stage_layout.setSpacing(14)
+
+        self.metrics_label = create_metric_banner("No image loaded.", stage)
+        stage_layout.addWidget(self.metrics_label)
+
+        gallery_row = QHBoxLayout()
+        gallery_row.setSpacing(14)
+        self.original_panel = ImagePanelWidget("Original Image", stage)
+        self.spectrum_panel = ImagePanelWidget("Centered 2D FFT Spectrum", stage)
+        self.reconstructed_panel = ImagePanelWidget("Reconstructed (IFFT2D)", stage)
+        gallery_row.addWidget(self.original_panel, stretch=1)
+        gallery_row.addWidget(self.spectrum_panel, stretch=1)
+        gallery_row.addWidget(self.reconstructed_panel, stretch=1)
+        stage_layout.addLayout(gallery_row, stretch=1)
+
+        root_layout.addWidget(stage, stretch=1)
 
         self.load_preset("Rings")
 

@@ -19,13 +19,13 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QSlider,
     QSpinBox,
-    QSplitter,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -46,6 +46,11 @@ from fft_project.services.epicycle_service import (
 from fft_project.services.validation import (
     ValidationError,
     validate_harmonic_count,
+)
+from fft_project.ui.layout_helpers import (
+    create_divider,
+    create_section_label,
+    create_sidebar,
 )
 
 
@@ -147,10 +152,8 @@ class EpicycleCanvasWidget(QWidget):
         if not pts:
             self._scale_radius = 1.2
             return
-        max_coord = max(
-            max(abs(pt.real), abs(pt.imag)) for pt in pts
-        )
-        self._scale_radius = max(1e-3, max_coord * 1.2)
+        max_coord = max(max(abs(pt.real), abs(pt.imag)) for pt in pts)
+        self._scale_radius = max(1e-3, max_coord * 1.25)
 
     def _to_screen(self, pt: ComplexNumber) -> QPointF:
         """Map complex plane coordinates into pixel coordinates on this widget."""
@@ -205,14 +208,14 @@ class EpicycleCanvasWidget(QWidget):
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), QColor("#fcfdff"))
+        painter.fillRect(self.rect(), QColor("#ffffff"))
 
         w = self.width()
         h = self.height()
         cx, cy = w / 2.0, h / 2.0
 
         # Subtle background axes
-        axis_pen = QPen(QColor("#e2e8f0"), 1.0)
+        axis_pen = QPen(QColor("#f1f5f9"), 1.0)
         painter.setPen(axis_pen)
         painter.drawLine(QPointF(0.0, cy), QPointF(float(w), cy))
         painter.drawLine(QPointF(cx, 0.0), QPointF(cx, float(h)))
@@ -221,6 +224,7 @@ class EpicycleCanvasWidget(QWidget):
         if self._drawing and len(self._raw_stroke) >= 2:
             draw_pen = QPen(QColor("#0ea5e9"), 2.5)
             painter.setPen(draw_pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             path = QPainterPath()
             path.moveTo(self._raw_stroke[0][0], self._raw_stroke[0][1])
             for x_pos, y_pos in self._raw_stroke[1:]:
@@ -232,6 +236,7 @@ class EpicycleCanvasWidget(QWidget):
         if self._show_reference and len(self._reference_points) >= 2:
             ref_pen = QPen(QColor("#cbd5e1"), 1.2, Qt.PenStyle.DashLine)
             painter.setPen(ref_pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             ref_path = QPainterPath()
             first = self._to_screen(self._reference_points[0])
             ref_path.moveTo(first)
@@ -243,8 +248,9 @@ class EpicycleCanvasWidget(QWidget):
         # Rotating epicycle circles & vectors
         ppu = self._pixels_per_unit()
         if self._current_frame is not None:
-            circle_pen = QPen(QColor(147, 197, 253, 150), 1.0)
-            vector_pen = QPen(QColor(37, 99, 235, 210), 1.5)
+            circle_pen = QPen(QColor(147, 197, 253, 140), 1.0)
+            vector_pen = QPen(QColor(37, 99, 235, 200), 1.5)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             for term, (start_c, end_c) in zip(
                 self._active_terms, self._current_frame.vectors, strict=True
             ):
@@ -259,8 +265,9 @@ class EpicycleCanvasWidget(QWidget):
 
         # Traced Fourier curve
         if len(self._traced_path) >= 2:
-            trace_pen = QPen(QColor("#dc2626"), 2.2)
+            trace_pen = QPen(QColor("#dc2626"), 2.3)
             painter.setPen(trace_pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             trace_path = QPainterPath()
             trace_path.moveTo(self._to_screen(self._traced_path[0]))
             for pt in self._traced_path[1:]:
@@ -279,7 +286,7 @@ class HeatEquationCanvasWidget(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumSize(280, 260)
+        self.setMinimumSize(400, 320)
         self._initial: list[float] = []
         self._current: list[float] = []
         self._modes: list[float] = []
@@ -296,36 +303,39 @@ class HeatEquationCanvasWidget(QWidget):
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), QColor("#fcfdff"))
+        painter.fillRect(self.rect(), QColor("#ffffff"))
 
         w = float(self.width())
         h = float(self.height())
-        pad = 16.0
-        split_y = h * 0.56
+        pad = 20.0
+        split_y = h * 0.54
 
         # Top plot: spatial u(x, t) vs dashed u(x, 0)
         painter.setPen(QPen(QColor("#e2e8f0"), 1.0))
-        painter.drawRect(int(pad), int(pad), int(w - 2 * pad), int(split_y - 2 * pad))
-        painter.setPen(QColor("#334155"))
+        painter.drawRoundedRect(
+            int(pad), int(pad), int(w - 2 * pad), int(split_y - pad - 8), 6, 6
+        )
+        painter.setPen(QColor("#1e293b"))
         painter.drawText(
-            int(pad + 6),
-            int(pad + 14),
-            f"1D Heat Profile u(x, t={self._time:.3f})",
+            int(pad + 12),
+            int(pad + 20),
+            f"1D Heat Profile u(x, t={self._time:.3f})   —   Dashed: Initial u(x, 0)   |   Orange: Diffused u(x, t)",
         )
 
         if len(self._current) >= 2:
-            plot_w = max(1.0, w - 2 * pad - 8)
-            plot_h = max(1.0, split_y - 2 * pad - 24)
-            base_y = split_y - pad - 4
-            left_x = pad + 4
+            plot_w = max(1.0, w - 2 * pad - 24)
+            plot_h = max(1.0, split_y - pad - 44)
+            base_y = split_y - 16
+            left_x = pad + 12
 
             def _plot_curve(vals: list[float], pen: QPen) -> None:
                 painter.setPen(pen)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
                 path = QPainterPath()
                 n_vals = len(vals)
                 for idx, val in enumerate(vals):
                     x_px = left_x + (idx / max(1, n_vals - 1)) * plot_w
-                    y_px = base_y - max(-0.1, min(1.1, val)) * plot_h
+                    y_px = base_y - max(-0.08, min(1.08, val)) * plot_h
                     if idx == 0:
                         path.moveTo(x_px, y_px)
                     else:
@@ -334,39 +344,44 @@ class HeatEquationCanvasWidget(QWidget):
 
             if self._initial:
                 _plot_curve(
-                    self._initial, QPen(QColor("#94a3b8"), 1.3, Qt.PenStyle.DashLine)
+                    self._initial, QPen(QColor("#94a3b8"), 1.5, Qt.PenStyle.DashLine)
                 )
-            _plot_curve(self._current, QPen(QColor("#ea580c"), 2.2))
+            _plot_curve(self._current, QPen(QColor("#ea580c"), 2.4))
 
         # Bottom plot: decaying spatial Fourier mode amplitudes |u_hat_k(t)|
         bar_top = split_y + 8
         bar_h = max(1.0, h - bar_top - pad)
         painter.setPen(QPen(QColor("#e2e8f0"), 1.0))
-        painter.drawRect(int(pad), int(bar_top), int(w - 2 * pad), int(bar_h))
-        painter.setPen(QColor("#334155"))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(
+            int(pad), int(bar_top), int(w - 2 * pad), int(bar_h), 6, 6
+        )
+        painter.setPen(QColor("#1e293b"))
         painter.drawText(
-            int(pad + 6),
-            int(bar_top + 14),
-            "Decaying Fourier Modes |u_hat_k(t)| (exp(-4*pi^2*k^2*alpha*t))",
+            int(pad + 12),
+            int(bar_top + 20),
+            "Decaying Fourier Mode Amplitudes |u_hat_k(t)|   (exp(-4*pi^2*k^2*alpha*t))",
         )
 
         if self._modes:
             max_mode = max(1e-6, max(self._modes))
             n_bars = len(self._modes)
-            inner_w = max(1.0, w - 2 * pad - 16)
+            inner_w = max(1.0, w - 2 * pad - 24)
             slot_w = inner_w / n_bars
-            avail_h = max(1.0, bar_h - 28)
-            bottom_y = h - pad - 4
+            avail_h = max(1.0, bar_h - 40)
+            bottom_y = h - pad - 10
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor("#3b82f6"))
             for idx, amp in enumerate(self._modes):
                 rect_h = (amp / max_mode) * avail_h
-                x_px = pad + 8 + idx * slot_w + 1
-                painter.drawRect(
+                x_px = pad + 12 + idx * slot_w + 3
+                painter.drawRoundedRect(
                     int(x_px),
                     int(bottom_y - rect_h),
-                    max(2, int(slot_w - 3)),
-                    max(1, int(rect_h)),
+                    max(4, int(slot_w - 6)),
+                    max(2, int(rect_h)),
+                    2,
+                    2,
                 )
 
 
@@ -387,136 +402,179 @@ class EpicycleTab(QWidget):
         self._all_terms: list[EpicycleTerm] = []
 
         root_layout = QHBoxLayout(self)
-        splitter = QSplitter(Qt.Orientation.Horizontal, self)
-        root_layout.addWidget(splitter)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        # Left side: Interactive epicycle canvas + controls
-        left_panel = QWidget(splitter)
-        left_layout = QVBoxLayout(left_panel)
+        # Left inspector sidebar
+        sidebar, side_layout = create_sidebar(self, width=290)
 
-        self.canvas = EpicycleCanvasWidget(
-            on_stroke_finished=self.load_freehand_points,
-            on_error=self._emit_error,
-            parent=left_panel,
-        )
-        left_layout.addWidget(self.canvas, stretch=1)
-
-        controls_group = QGroupBox("Epicycle Controls (Draw Freehand or Load Contour)", left_panel)
-        controls_layout = QVBoxLayout(controls_group)
-
-        # Row 1: Preset + Image Loader + Threshold
-        row1 = QHBoxLayout()
-        row1.addWidget(QLabel("Preset:", controls_group))
-        self.preset_combo = QComboBox(controls_group)
+        side_layout.addWidget(create_section_label("Contour Source", sidebar))
+        self.preset_combo = QComboBox(sidebar)
         self.preset_combo.addItems(["Star", "Heart", "Square"])
         self.preset_combo.currentTextChanged.connect(self.load_preset)
-        row1.addWidget(self.preset_combo)
+        side_layout.addWidget(self.preset_combo)
 
-        self.load_image_btn = QPushButton("Load Black/White Image...", controls_group)
+        self.load_image_btn = QPushButton("Load B/W Image...", sidebar)
+        self.load_image_btn.setProperty("secondary", True)
         self.load_image_btn.clicked.connect(self._browse_image_file)
-        row1.addWidget(self.load_image_btn)
+        side_layout.addWidget(self.load_image_btn)
 
-        row1.addWidget(QLabel("B/W Threshold:", controls_group))
-        self.threshold_slider = QSlider(Qt.Orientation.Horizontal, controls_group)
+        thresh_hdr = QHBoxLayout()
+        thresh_hdr.addWidget(QLabel("Image Threshold", sidebar))
+        thresh_hdr.addStretch()
+        self.threshold_label = QLabel("128", sidebar)
+        self.threshold_label.setStyleSheet("color: #64748b; font-weight: 600;")
+        thresh_hdr.addWidget(self.threshold_label)
+        side_layout.addLayout(thresh_hdr)
+
+        self.threshold_slider = QSlider(Qt.Orientation.Horizontal, sidebar)
         self.threshold_slider.setRange(10, 245)
         self.threshold_slider.setValue(128)
-        self.threshold_label = QLabel("128", controls_group)
         self.threshold_slider.valueChanged.connect(
             lambda val: self.threshold_label.setText(str(val))
         )
-        row1.addWidget(self.threshold_slider)
-        row1.addWidget(self.threshold_label)
-        controls_layout.addLayout(row1)
+        side_layout.addWidget(self.threshold_slider)
 
-        # Row 2: Harmonic Count Slider (n = 1 .. 300) + Quick Presets (10, 50, 250)
-        row2 = QHBoxLayout()
-        row2.addWidget(QLabel("Harmonics (n = 1..300):", controls_group))
-        self.harmonic_slider = QSlider(Qt.Orientation.Horizontal, controls_group)
-        self.harmonic_slider.setRange(1, 300)
-        self.harmonic_slider.setValue(50)
-        self.harmonic_spin = QSpinBox(controls_group)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Fourier Harmonics", sidebar))
+
+        harm_hdr = QHBoxLayout()
+        harm_hdr.addWidget(QLabel("Active vectors (n)", sidebar))
+        harm_hdr.addStretch()
+        self.harmonic_spin = QSpinBox(sidebar)
         self.harmonic_spin.setRange(1, 300)
         self.harmonic_spin.setValue(50)
+        self.harmonic_spin.setFixedWidth(74)
+        harm_hdr.addWidget(self.harmonic_spin)
+        side_layout.addLayout(harm_hdr)
 
+        self.harmonic_slider = QSlider(Qt.Orientation.Horizontal, sidebar)
+        self.harmonic_slider.setRange(1, 300)
+        self.harmonic_slider.setValue(50)
         self.harmonic_slider.valueChanged.connect(self._on_harmonic_changed)
         self.harmonic_spin.valueChanged.connect(self._on_harmonic_spin_changed)
+        side_layout.addWidget(self.harmonic_slider)
 
-        row2.addWidget(self.harmonic_slider, stretch=1)
-        row2.addWidget(self.harmonic_spin)
+        quick_row = QHBoxLayout()
+        quick_row.setSpacing(6)
         for quick_n in (10, 50, 250):
-            q_btn = QPushButton(f"n={quick_n}", controls_group)
+            q_btn = QPushButton(f"n = {quick_n}", sidebar)
             q_btn.setProperty("secondary", True)
             q_btn.clicked.connect(
                 lambda _checked=False, target=quick_n: self.set_harmonic_count(target)
             )
-            row2.addWidget(q_btn)
-        controls_layout.addLayout(row2)
+            quick_row.addWidget(q_btn)
+        side_layout.addLayout(quick_row)
 
-        # Row 3: Animation playback + toggles
-        row3 = QHBoxLayout()
-        self.play_btn = QPushButton("Pause", controls_group)
+        side_layout.addWidget(create_divider(sidebar))
+        side_layout.addWidget(create_section_label("Animation & Display", sidebar))
+
+        play_row = QHBoxLayout()
+        play_row.setSpacing(8)
+        self.play_btn = QPushButton("Pause", sidebar)
         self.play_btn.clicked.connect(self.toggle_animation)
-        row3.addWidget(self.play_btn)
+        play_row.addWidget(self.play_btn, stretch=1)
 
-        reset_btn = QPushButton("Reset Trace", controls_group)
+        reset_btn = QPushButton("Reset", sidebar)
         reset_btn.setProperty("secondary", True)
-        reset_btn.clicked.connect(self.canvas.reset_trace)
-        row3.addWidget(reset_btn)
+        reset_btn.clicked.connect(self._reset_canvas_trace)
+        play_row.addWidget(reset_btn)
+        side_layout.addLayout(play_row)
 
-        row3.addWidget(QLabel("Speed:", controls_group))
-        self.speed_slider = QSlider(Qt.Orientation.Horizontal, controls_group)
+        speed_row = QHBoxLayout()
+        speed_row.addWidget(QLabel("Speed", sidebar))
+        self.speed_slider = QSlider(Qt.Orientation.Horizontal, sidebar)
         self.speed_slider.setRange(1, 20)
         self.speed_slider.setValue(5)
-        row3.addWidget(self.speed_slider)
+        speed_row.addWidget(self.speed_slider, stretch=1)
+        side_layout.addLayout(speed_row)
 
-        self.circles_check = QCheckBox("Show Circles", controls_group)
+        self.circles_check = QCheckBox("Show rotating circles", sidebar)
         self.circles_check.setChecked(True)
         self.circles_check.toggled.connect(self._sync_display_options)
-        row3.addWidget(self.circles_check)
+        side_layout.addWidget(self.circles_check)
 
-        self.ref_check = QCheckBox("Show Target", controls_group)
+        self.ref_check = QCheckBox("Show target contour", sidebar)
         self.ref_check.setChecked(True)
         self.ref_check.toggled.connect(self._sync_display_options)
-        row3.addWidget(self.ref_check)
-        controls_layout.addLayout(row3)
+        side_layout.addWidget(self.ref_check)
 
-        left_layout.addWidget(controls_group)
-        splitter.addWidget(left_panel)
+        side_layout.addStretch()
+        root_layout.addWidget(sidebar)
 
-        # Right side: 1D Fourier Heat Equation demo
-        right_panel = QWidget(splitter)
-        right_layout = QVBoxLayout(right_panel)
+        # Right clean workspace stage with focused sub-views
+        stage = QWidget(self)
+        stage_layout = QVBoxLayout(stage)
+        stage_layout.setContentsMargins(16, 14, 16, 14)
+        stage_layout.setSpacing(10)
 
-        heat_group = QGroupBox("PDE Motivation: 1D Fourier Heat Equation", right_panel)
-        heat_layout = QVBoxLayout(heat_group)
-        self.heat_canvas = HeatEquationCanvasWidget(heat_group)
+        self.sub_tabs = QTabWidget(stage)
+        self.sub_tabs.setObjectName("SubViewTabs")
+
+        # Sub-view 1: Fourier Epicycles Canvas
+        epi_page = QWidget(self.sub_tabs)
+        epi_layout = QVBoxLayout(epi_page)
+        epi_layout.setContentsMargins(10, 10, 10, 10)
+        epi_layout.setSpacing(8)
+
+        self.canvas = EpicycleCanvasWidget(
+            on_stroke_finished=self.load_freehand_points,
+            on_error=self._emit_error,
+            parent=epi_page,
+        )
+        epi_layout.addWidget(self.canvas, stretch=1)
+
+        hint_label = QLabel(
+            "Tip: Click and drag anywhere on the canvas to draw your own closed contour.",
+            epi_page,
+        )
+        hint_label.setStyleSheet("color: #64748b; font-size: 12px;")
+        hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        epi_layout.addWidget(hint_label)
+        self.sub_tabs.addTab(epi_page, "Fourier Epicycles")
+
+        # Sub-view 2: 1D Heat Equation PDE Motivation
+        heat_page = QWidget(self.sub_tabs)
+        heat_layout = QVBoxLayout(heat_page)
+        heat_layout.setContentsMargins(12, 12, 12, 12)
+        heat_layout.setSpacing(10)
+
+        self.heat_canvas = HeatEquationCanvasWidget(heat_page)
         heat_layout.addWidget(self.heat_canvas, stretch=1)
 
-        t_row = QHBoxLayout()
-        t_row.addWidget(QLabel("Diffusion Time t:", heat_group))
-        self.heat_time_slider = QSlider(Qt.Orientation.Horizontal, heat_group)
+        heat_ctrl = QFrame(heat_page)
+        heat_ctrl.setObjectName("HeatControlBar")
+        heat_ctrl.setStyleSheet(
+            "QFrame#HeatControlBar { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }"
+        )
+        hc_row = QHBoxLayout(heat_ctrl)
+        hc_row.setContentsMargins(14, 10, 14, 10)
+        hc_row.setSpacing(14)
+
+        hc_row.addWidget(QLabel("Diffusion Time t:", heat_ctrl))
+        self.heat_time_slider = QSlider(Qt.Orientation.Horizontal, heat_ctrl)
         self.heat_time_slider.setRange(0, 200)
         self.heat_time_slider.setValue(10)
-        self.heat_time_label = QLabel("0.010", heat_group)
+        self.heat_time_label = QLabel("0.010", heat_ctrl)
+        self.heat_time_label.setFixedWidth(42)
         self.heat_time_slider.valueChanged.connect(lambda _v: self._update_heat_demo())
-        t_row.addWidget(self.heat_time_slider, stretch=1)
-        t_row.addWidget(self.heat_time_label)
-        heat_layout.addLayout(t_row)
+        hc_row.addWidget(self.heat_time_slider, stretch=1)
+        hc_row.addWidget(self.heat_time_label)
 
-        a_row = QHBoxLayout()
-        a_row.addWidget(QLabel("Diffusivity alpha:", heat_group))
-        self.heat_alpha_slider = QSlider(Qt.Orientation.Horizontal, heat_group)
+        hc_row.addWidget(QLabel("Diffusivity alpha:", heat_ctrl))
+        self.heat_alpha_slider = QSlider(Qt.Orientation.Horizontal, heat_ctrl)
         self.heat_alpha_slider.setRange(1, 50)
         self.heat_alpha_slider.setValue(15)
-        self.heat_alpha_label = QLabel("0.015", heat_group)
+        self.heat_alpha_label = QLabel("0.015", heat_ctrl)
+        self.heat_alpha_label.setFixedWidth(42)
         self.heat_alpha_slider.valueChanged.connect(lambda _v: self._update_heat_demo())
-        a_row.addWidget(self.heat_alpha_slider, stretch=1)
-        a_row.addWidget(self.heat_alpha_label)
-        heat_layout.addLayout(a_row)
+        hc_row.addWidget(self.heat_alpha_slider, stretch=1)
+        hc_row.addWidget(self.heat_alpha_label)
+        heat_layout.addWidget(heat_ctrl)
 
-        right_layout.addWidget(heat_group)
-        splitter.addWidget(right_panel)
-        splitter.setSizes([720, 360])
+        self.sub_tabs.addTab(heat_page, "1D Heat Equation")
+        stage_layout.addWidget(self.sub_tabs, stretch=1)
+        root_layout.addWidget(stage, stretch=1)
 
         self._heat_profile = default_heat_profile(64)
         self._update_heat_demo()
@@ -527,6 +585,9 @@ class EpicycleTab(QWidget):
         self._timer.start()
 
         self.load_preset("Star")
+
+    def _reset_canvas_trace(self) -> None:
+        self.canvas.reset_trace()
 
     def _emit_error(self, message: str) -> None:
         if self._on_error is not None:

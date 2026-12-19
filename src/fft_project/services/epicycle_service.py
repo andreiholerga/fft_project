@@ -270,13 +270,14 @@ def sample_contour_preset(
     key = name.strip().lower()
 
     if key == "star":
-        return [
+        corners = [
             ComplexNumber(
-                (1.0 if i % 2 == 0 else 0.45) * math.cos(2.0 * math.pi * i / count),
-                (1.0 if i % 2 == 0 else 0.45) * math.sin(2.0 * math.pi * i / count),
+                (1.0 if i % 2 == 0 else 0.42) * math.cos(-math.pi / 2.0 + math.pi * i / 5.0),
+                (1.0 if i % 2 == 0 else 0.42) * math.sin(-math.pi / 2.0 + math.pi * i / 5.0),
             )
-            for i in range(count)
+            for i in range(10)
         ]
+        return resample_contour(corners, count, closed=True)
     if key == "heart":
         points: list[ComplexNumber] = []
         for i in range(count):

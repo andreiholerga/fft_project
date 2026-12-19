@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
+from fft_project.ui.tabs.denoiser_tab import DenoiserTab
 from fft_project.ui.tabs.epicycle_tab import EpicycleTab
 from fft_project.ui.tabs.polynomial_tab import PolynomialTab
 
@@ -212,8 +213,14 @@ class MainWindow(QMainWindow):
         )
         self.tab_widget.addTab(self.polynomial_tab, "2. Poly Benchmark")
 
+        self.denoiser_tab = DenoiserTab(
+            on_error=self.report_validation_error,
+            on_status=self.report_status,
+            parent=self,
+        )
+        self.tab_widget.addTab(self.denoiser_tab, "3. Audio Denoiser")
+
         placeholder_tabs = [
-            ("3. Audio Denoiser", "STFT spectral subtraction and Wiener noise-floor gating."),
             ("4. Cocktail Party", "DUET stereo & NMF mono FFT/STFT source separation."),
             ("5. Image Compression", "2D FFT top-k% spectral thresholding and PSNR/MSE analysis."),
             ("6. 2D Convolution", "Spatial vs. 2D FFT convolution timing & complexity lab."),

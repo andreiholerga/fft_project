@@ -92,7 +92,7 @@ class TimingCurveWidget(QWidget):
 
         w = float(self.width())
         h = float(self.height())
-        pad_left, pad_right, pad_top, pad_bottom = 58.0, 20.0, 32.0, 36.0
+        pad_left, pad_right, pad_top, pad_bottom = 58.0, 42.0, 32.0, 36.0
         plot_w = max(10.0, w - pad_left - pad_right)
         plot_h = max(10.0, h - pad_top - pad_bottom)
 
@@ -107,16 +107,16 @@ class TimingCurveWidget(QWidget):
             "Runtime Scaling: Naive O(N^2) vs. Cooley-Tukey FFT O(N log N)",
         )
 
-        # Legend
+        # Legend (top-left inside plot where curves are lowest)
         painter.setPen(QPen(QColor("#dc2626"), 2.5))
-        painter.drawLine(int(w - 230), int(pad_top + 14), int(w - 205), int(pad_top + 14))
+        painter.drawLine(int(pad_left + 12), int(pad_top + 14), int(pad_left + 36), int(pad_top + 14))
         painter.setPen(QColor("#334155"))
-        painter.drawText(int(w - 198), int(pad_top + 18), "Naive O(N^2)")
+        painter.drawText(int(pad_left + 42), int(pad_top + 18), "Naive O(N^2)")
 
         painter.setPen(QPen(QColor("#2563eb"), 2.5))
-        painter.drawLine(int(w - 115), int(pad_top + 14), int(w - 90), int(pad_top + 14))
+        painter.drawLine(int(pad_left + 130), int(pad_top + 14), int(pad_left + 154), int(pad_top + 14))
         painter.setPen(QColor("#334155"))
-        painter.drawText(int(w - 83), int(pad_top + 18), "FFT O(N log N)")
+        painter.drawText(int(pad_left + 160), int(pad_top + 18), "FFT O(N log N)")
 
         if not self._results:
             return
@@ -145,6 +145,7 @@ class TimingCurveWidget(QWidget):
         def _draw_series(attr: str, color: QColor) -> None:
             pen = QPen(color, 2.4)
             painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             path = QPainterPath()
             pts: list[tuple[float, float]] = []
             for idx, res in enumerate(self._results):
@@ -218,7 +219,7 @@ class PolynomialTab(QWidget):
         root_layout.addWidget(poly_group)
 
         # Bottom card: Scaling benchmark curve + table
-        bench_group = QGroupBox("Asymptotic Complexity & Timing Benchmark", self)
+        bench_group = QGroupBox("Asymptotic Complexity && Timing Benchmark", self)
         bench_layout = QVBoxLayout(bench_group)
 
         ctrl_row = QHBoxLayout()

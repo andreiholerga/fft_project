@@ -130,7 +130,7 @@ class CocktailTab(QWidget):
 
         root_layout = QVBoxLayout(self)
 
-        ctrl_group = QGroupBox("Mixture Input, Separation Parameters & Export", self)
+        ctrl_group = QGroupBox("Mixture Input, Separation Parameters && Export", self)
         ctrl_layout = QVBoxLayout(ctrl_group)
 
         row1 = QHBoxLayout()

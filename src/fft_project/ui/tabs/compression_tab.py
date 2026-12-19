@@ -55,7 +55,7 @@ class CompressionTab(QWidget):
 
         root_layout = QVBoxLayout(self)
 
-        ctrl_group = QGroupBox("Image Source & Spectral Keep-Percentage", self)
+        ctrl_group = QGroupBox("Image Source && Spectral Keep-Percentage", self)
         ctrl_layout = QVBoxLayout(ctrl_group)
 
         row1 = QHBoxLayout()

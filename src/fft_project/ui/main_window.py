@@ -187,7 +187,7 @@ class MainWindow(QMainWindow):
             on_status=self.report_status,
             parent=self,
         )
-        self.tab_widget.addTab(self.epicycle_tab, "1. Epicycles & Heat")
+        self.tab_widget.addTab(self.epicycle_tab, "1. Epicycles && Heat")
 
         self.polynomial_tab = PolynomialTab(
             on_error=self.report_validation_error,

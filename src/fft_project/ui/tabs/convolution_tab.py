@@ -111,7 +111,7 @@ class ConvolutionTab(QWidget):
         root_layout = QVBoxLayout(self)
 
         # Top controls bar
-        ctrl_group = QGroupBox("Image, Kernel Preset & Custom Kernel Editor", self)
+        ctrl_group = QGroupBox("Image, Kernel Preset && Custom Kernel Editor", self)
         ctrl_layout = QVBoxLayout(ctrl_group)
 
         row1 = QHBoxLayout()
@@ -133,7 +133,7 @@ class ConvolutionTab(QWidget):
         self.kernel_combo.currentTextChanged.connect(self.select_kernel_preset)
         row1.addWidget(self.kernel_combo)
 
-        self.apply_btn = QPushButton("Apply & Benchmark", ctrl_group)
+        self.apply_btn = QPushButton("Apply && Benchmark", ctrl_group)
         self.apply_btn.clicked.connect(self.run_convolution)
         row1.addWidget(self.apply_btn)
         row1.addStretch()

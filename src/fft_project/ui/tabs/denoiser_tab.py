@@ -191,7 +191,7 @@ class DenoiserTab(QWidget):
         root_layout = QVBoxLayout(self)
 
         # Controls card
-        ctrl_group = QGroupBox("Audio Source, Spectral Threshold & Playback", self)
+        ctrl_group = QGroupBox("Audio Source, Spectral Threshold && Playback", self)
         ctrl_layout = QVBoxLayout(ctrl_group)
 
         row1 = QHBoxLayout()

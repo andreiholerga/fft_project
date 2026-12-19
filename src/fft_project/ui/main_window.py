@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
 from fft_project.ui.tabs.cocktail_tab import CocktailTab
+from fft_project.ui.tabs.compression_tab import CompressionTab
 from fft_project.ui.tabs.denoiser_tab import DenoiserTab
 from fft_project.ui.tabs.epicycle_tab import EpicycleTab
 from fft_project.ui.tabs.polynomial_tab import PolynomialTab
@@ -228,8 +229,14 @@ class MainWindow(QMainWindow):
         )
         self.tab_widget.addTab(self.cocktail_tab, "4. Cocktail Party")
 
+        self.compression_tab = CompressionTab(
+            on_error=self.report_validation_error,
+            on_status=self.report_status,
+            parent=self,
+        )
+        self.tab_widget.addTab(self.compression_tab, "5. Image Compression")
+
         placeholder_tabs = [
-            ("5. Image Compression", "2D FFT top-k% spectral thresholding and PSNR/MSE analysis."),
             ("6. 2D Convolution", "Spatial vs. 2D FFT convolution timing & complexity lab."),
         ]
         for label, desc in placeholder_tabs:

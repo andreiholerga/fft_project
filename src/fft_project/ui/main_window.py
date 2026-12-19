@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from fft_project.services.app_metadata import AppMetadata, get_app_metadata
 from fft_project.ui.tabs.cocktail_tab import CocktailTab
 from fft_project.ui.tabs.compression_tab import CompressionTab
+from fft_project.ui.tabs.convolution_tab import ConvolutionTab
 from fft_project.ui.tabs.denoiser_tab import DenoiserTab
 from fft_project.ui.tabs.epicycle_tab import EpicycleTab
 from fft_project.ui.tabs.polynomial_tab import PolynomialTab
@@ -114,26 +115,6 @@ QStatusBar {
     color: #334155;
 }
 """
-
-
-def _build_placeholder_tab(title: str, description: str) -> QWidget:
-    """Create a clean placeholder panel for tabs scheduled in upcoming builds."""
-    panel = QWidget()
-    layout = QVBoxLayout(panel)
-    layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-    heading = QLabel(title, panel)
-    heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    heading.setStyleSheet("font-size: 18px; font-weight: 600; color: #1e3a8a;")
-
-    body = QLabel(description, panel)
-    body.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    body.setWordWrap(True)
-    body.setStyleSheet("font-size: 13px; color: #64748b; max-width: 520px;")
-
-    layout.addWidget(heading)
-    layout.addWidget(body)
-    return panel
 
 
 class MainWindow(QMainWindow):
@@ -236,11 +217,12 @@ class MainWindow(QMainWindow):
         )
         self.tab_widget.addTab(self.compression_tab, "5. Image Compression")
 
-        placeholder_tabs = [
-            ("6. 2D Convolution", "Spatial vs. 2D FFT convolution timing & complexity lab."),
-        ]
-        for label, desc in placeholder_tabs:
-            self.tab_widget.addTab(_build_placeholder_tab(label, desc), label)
+        self.convolution_tab = ConvolutionTab(
+            on_error=self.report_validation_error,
+            on_status=self.report_status,
+            parent=self,
+        )
+        self.tab_widget.addTab(self.convolution_tab, "6. 2D Convolution")
 
     def set_tab_widget(self, index: int, widget: QWidget, label: str | None = None) -> None:
         """Replace a studio tab slot at ``index`` with a concrete tab widget.
